@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-font-size="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Markdown & Diagram Reader</title>
+    <link rel="stylesheet" href="css/viewer.css">
+    <!-- Marked Markdown Parser (Latest) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Mermaid.js v11 (Latest) -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+    <!-- KaTeX Math Renderer -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+    <!-- Highlight.js Syntax Highlighter -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Floating Panel Backdrop -->
+        <div class="floating-panel-backdrop" id="panel-backdrop"></div>
+
+        <!-- Floating Files Panel -->
+        <aside class="floating-panel" id="sidebar" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Files &amp; Workspace</h2>
+                    <p>Open or switch documents</p>
+                </div>
+                <button id="btn-collapse-sidebar" title="Close Files Panel (Ctrl+B / Esc)">✕</button>
+            </div>
+
+            <div class="universal-picker-box">
+                <input type="file" id="universal-file-input" accept=".md,.markdown,.txt" multiple style="display: none;">
+                <input type="file" id="universal-folder-input" webkitdirectory directory style="display: none;">
+                <div class="picker-btn-group">
+                    <button id="btn-open-external-file" class="btn-picker" title="Open single or multiple MD files">📄 Files</button>
+                    <button id="btn-open-external-folder" class="btn-picker" title="Open entire folder of MD files">📂 Folder</button>
+                </div>
+            </div>
+
+            <nav class="nav-list" id="nav-list">
+                <div class="nav-category">Workspace</div>
+                <div class="nav-empty-hint">
+                    Click <b>📄 Files</b> or <b>📂 Folder</b> above, or drag &amp; drop any <code>.md</code> files anywhere.
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span>Universal MD Viewer v2.0</span>
+            </div>
+        </aside>
+
+        <!-- Floating Index (TOC) Panel -->
+        <aside class="floating-panel" id="outline-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Document Index</h2>
+                    <p>Jump to section</p>
+                </div>
+                <button id="btn-collapse-outline" title="Close Index Panel (Esc)">✕</button>
+            </div>
+
+            <nav class="nav-list" id="toc-list">
+                <div class="nav-empty-hint">Open a Markdown document to view its Index.</div>
+            </nav>
+        </aside>
+
+        <!-- Right-Side Vertical Rail Buttons (Bottom-to-Up) -->
+        <div class="side-rail" aria-label="Workspace and Index">
+            <button id="btn-expand-sidebar" class="side-rail-btn" title="Open Files &amp; Workspace (Ctrl+B)">
+                <span class="side-rail-label">📂 Files</span>
+            </button>
+            <button id="btn-toggle-outline" class="side-rail-btn" title="Open Document Index">
+                <span class="side-rail-label">📑 Index</span>
+            </button>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Full-width Scrollable Area for Document + Sticky Glass Header -->
+            <div class="doc-scroll-area" id="doc-scroll-area">
+                <!-- Contained Header + Toolbar (sticky so content glides behind it) -->
+                <div class="top-chrome">
+                    <!-- Part 1: Header (File Info + Theme & Typography) -->
+                    <header class="app-header">
+                        <div class="current-file-info">
+                            <span id="current-file-icon">📄</span>
+                            <h1 id="current-file-title">README.md</h1>
+                        </div>
+
+                        <div class="header-controls">
+                            <div class="control-group">
+                                <span class="control-label">🎨</span>
+                                <div class="theme-slider" id="theme-slider" role="radiogroup" aria-label="Theme"></div>
+                            </div>
+
+                            <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
+                                <button id="btn-font-size-toggle" type="button" title="Adjust Font Size">🔤 <span id="font-size-label">100%</span> ▾</button>
+                                <div class="font-size-dropdown" id="font-size-dropdown" aria-hidden="true">
+                                    <div class="font-size-dropdown-header">
+                                        <span>Font Scale</span>
+                                        <button id="btn-font-reset" type="button" title="Reset font size to 100%">100%</button>
+                                    </div>
+                                    <input type="range" id="font-size-slider" min="75" max="150" step="5" value="100" title="Font Size Scale">
+                                </div>
+                            </div>
+
+                            <div class="control-group">
+                                <label for="select-font-family">✍️</label>
+                                <select id="select-font-family" title="Font Family"></select>
+                            </div>
+                        </div>
+                    </header>
+
+                    <!-- Part 2: Toolbar (just below Header) -->
+                    <div class="app-toolbar">
+                        <div class="toolbar-actions">
+                            <button id="btn-fit-all" title="Fit all diagrams to screen">📐 Fit All</button>
+                            <button id="btn-print" title="Print or Save as A4 PDF">🖨️ Print / PDF</button>
+                            <button id="btn-reload" title="Reload current document">🔄 Reload</button>
+                            <button id="btn-clear-doc" title="Close current document &amp; clear saved state">🗑️ Clear</button>
+                        </div>
+                        <span class="toolbar-hint">💡 Ctrl + Wheel on diagram to zoom</span>
+                    </div>
+
+                    <!-- Dynamic Scroll Progress Border -->
+                    <div class="scroll-progress-track" aria-hidden="true">
+                        <div class="scroll-progress-fill" id="scroll-progress-fill"></div>
+                    </div>
+                </div>
+
+                <div id="doc-container" class="doc-container">
+                    <div class="loading-spinner">Loading document...</div>
+                </div>
+            </div>
+
+            <!-- Back to Top Circular Progress Button -->
+            <button id="btn-scroll-top" class="btn-scroll-top" title="Scroll back to top" aria-label="Scroll back to top" style="--scroll-pct: 0%;">
+                <span class="scroll-top-inner">
+                    <span class="scroll-top-arrow">⬆</span>
+                    <span class="scroll-top-pct" id="scroll-top-pct">0%</span>
+                </span>
+            </button>
+        </main>
+    </div>
+
+    <!-- Modular OOPs Viewer Scripts (file:// & http:// compatible) -->
+    <script defer src="js/config.js"></script>
+    <script defer src="js/theme-manager.js"></script>
+    <script defer src="js/diagram-engine.js"></script>
+    <script defer src="js/file-manager.js"></script>
+    <script defer src="js/app.js"></script>
+</body>
+</html>
