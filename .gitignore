@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.pdf
+.DS_Store
+Thumbs.db
+
+temp_working_dir/

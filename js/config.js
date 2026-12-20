@@ -6,6 +6,10 @@ window.MDViewerConfig = Object.freeze({
 	acceptedExtensions: [".md", ".markdown", ".txt"],
 	defaultTheme: "dark",
 	defaultFontFamily: "sans-serif",
+	defaultTextAlign: "left",
+	defaultColorMode: "color",
+	defaultCodeTheme: "vscode-light",
+	defaultCodeBg: "transparent",
 	themes: {
 		dark: { label: "🌙 Dark", short: "🌙", mermaidTheme: "dark" },
 		light: { label: "☀️ Light", short: "☀️", mermaidTheme: "default" },
@@ -16,6 +20,26 @@ window.MDViewerConfig = Object.freeze({
 		"sans-serif": "Sans-Serif",
 		serif: "Serif (Book)",
 		monospace: "Monospace (Code)"
+	},
+	textAlignments: {
+		left: "Left",
+		justify: "Justify",
+		center: "Center",
+		right: "Right"
+	},
+	codeThemes: {
+		"vscode-light": "VS Code Light",
+		"github-light": "GitHub Light",
+		notepadpp: "Notepad++",
+		"vscode-dark": "VS Code Dark",
+		"github-dark": "GitHub Dark"
+	},
+	codeBackgrounds: {
+		transparent: "BG: Transparent",
+		"soft-light": "BG: Soft Light",
+		white: "BG: White",
+		"vscode-dark": "BG: VS Code Dark",
+		"github-dark": "BG: GitHub Dark"
 	},
 	fontSize: {
 		defaultPct: 100,
@@ -40,6 +64,13 @@ window.MDViewerConfig = Object.freeze({
 		theme: "mdviewer_theme",
 		fontFamily: "mdviewer_font_family",
 		fontSizePct: "mdviewer_font_size_pct",
+		textAlign: "mdviewer_text_align",
+		colorMode: "mdviewer_color_mode",
+		codeTheme: "mdviewer_code_theme",
+		codeBg: "mdviewer_code_bg",
+		codeBlockOverrides: "mdviewer_code_block_overrides",
+		diagramLayouts: "mdviewer_diagram_layouts",
+		diagramLayoutMode: "mdviewer_diagram_layout_mode",
 		lastDocTitle: "mdviewer_last_doc_title",
 		lastDocContent: "mdviewer_last_doc_content",
 		lastFiles: "mdviewer_last_files",

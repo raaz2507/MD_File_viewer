@@ -1,0 +1,147 @@
+﻿html[data-theme="dark"] {
+	--bg-primary: #12151e;
+	--bg-secondary: #1a1e2e;
+	--bg-sidebar: #0f121a;
+	--bg-card: #202638;
+	--accent-color: #475569;
+	--accent-hover: #334155;
+	--selector-bg: rgba(148, 163, 184, 0.24);
+	--selector-border: rgba(148, 163, 184, 0.38);
+	--bookmark-bg: rgba(245, 158, 11, 0.18);
+	--bookmark-border: rgba(245, 158, 11, 0.38);
+	--bookmark-text: #fcd34d;
+	--a4-btn-active-bg: #0d9488;
+	--a4-btn-active-border: #14b8a6;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(217, 119, 6, 0.24);
+	--sketch-btn-active-border: rgba(245, 158, 11, 0.55);
+	--sketch-btn-active-text: #fde68a;
+	--text-primary: #f3f4f6;
+	--text-secondary: #9ca3af;
+	--border-color: #2e364f;
+	--code-bg: #0d1117;
+	--heading-color: #cbd5e1;
+	--bg-1: #0d111b;
+	--bg-2: #151b2b;
+	--glow-1: rgba(148, 163, 184, 0.22);
+	--glow-2: rgba(20, 184, 166, 0.18);
+	--grid-line-color: rgba(255, 255, 255, 0.07);
+	--glass-header: rgba(20, 25, 39, 0.52);
+	--glass-toolbar: rgba(28, 34, 52, 0.46);
+	--glass-doc: rgba(18, 22, 34, 0.44);
+	--glass-highlight: rgba(255, 255, 255, 0.14);
+	--btn-edge: #0a0d16;
+	--btn-surface: rgba(36, 43, 66, 0.72);
+}
+
+html[data-theme="light"] {
+	--bg-primary: #ffffff;
+	--bg-secondary: #f3f4f6;
+	--bg-sidebar: #e5e7eb;
+	--bg-card: #ffffff;
+	--accent-color: #334155;
+	--accent-hover: #1e293b;
+	--selector-bg: rgba(15, 23, 42, 0.12);
+	--selector-border: rgba(15, 23, 42, 0.22);
+	--bookmark-bg: rgba(217, 119, 6, 0.14);
+	--bookmark-border: rgba(217, 119, 6, 0.34);
+	--bookmark-text: #92400e;
+	--a4-btn-active-bg: #0f766e;
+	--a4-btn-active-border: #0d9488;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(180, 83, 9, 0.14);
+	--sketch-btn-active-border: rgba(180, 83, 9, 0.45);
+	--sketch-btn-active-text: #92400e;
+	--text-primary: #000000;
+	--text-secondary: #374151;
+	--border-color: #9ca3af;
+	--code-bg: #f3f4f6;
+	--heading-color: #000000;
+	--bg-1: #f8fafc;
+	--bg-2: #e2e8f0;
+	--glow-1: rgba(100, 116, 139, 0.18);
+	--glow-2: rgba(13, 148, 136, 0.16);
+	--grid-line-color: rgba(0, 0, 0, 0.065);
+	--glass-header: rgba(255, 255, 255, 0.54);
+	--glass-toolbar: rgba(248, 250, 252, 0.48);
+	--glass-doc: rgba(255, 255, 255, 0.5);
+	--glass-highlight: rgba(255, 255, 255, 0.85);
+	--btn-edge: #cbd5e1;
+	--btn-surface: rgba(255, 255, 255, 0.78);
+}
+
+html[data-theme="sepia"] {
+	--bg-primary: #fbf0d9;
+	--bg-secondary: #f3e5c8;
+	--bg-sidebar: #e8d7b5;
+	--bg-card: #faf2e1;
+	--accent-color: #8c6239;
+	--accent-hover: #6e4a28;
+	--selector-bg: rgba(140, 98, 57, 0.2);
+	--selector-border: rgba(140, 98, 57, 0.36);
+	--bookmark-bg: rgba(161, 98, 7, 0.16);
+	--bookmark-border: rgba(161, 98, 7, 0.34);
+	--bookmark-text: #713f12;
+	--a4-btn-active-bg: #6e4a28;
+	--a4-btn-active-border: #8c6239;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(180, 83, 9, 0.2);
+	--sketch-btn-active-border: rgba(146, 64, 14, 0.48);
+	--sketch-btn-active-text: #78350f;
+	--text-primary: #423223;
+	--text-secondary: #705b45;
+	--border-color: #d9c49e;
+	--code-bg: #eedfbe;
+	--heading-color: #6e4a28;
+	--bg-1: #fbf0d9;
+	--bg-2: #efe0c1;
+	--glow-1: rgba(140, 98, 57, 0.26);
+	--glow-2: rgba(217, 119, 6, 0.18);
+	--grid-line-color: rgba(112, 91, 69, 0.08);
+	--glass-header: rgba(250, 242, 225, 0.56);
+	--glass-toolbar: rgba(243, 229, 200, 0.5);
+	--glass-doc: rgba(251, 240, 217, 0.5);
+	--glass-highlight: rgba(255, 255, 255, 0.55);
+	--btn-edge: #c7ae82;
+	--btn-surface: rgba(250, 242, 225, 0.78);
+}
+
+html[data-theme="midnight"] {
+	--bg-primary: #090d16;
+	--bg-secondary: #0f172a;
+	--bg-sidebar: #050811;
+	--bg-card: #1e293b;
+	--accent-color: #0e7490;
+	--accent-hover: #155e75;
+	--selector-bg: rgba(56, 189, 248, 0.22);
+	--selector-border: rgba(56, 189, 248, 0.38);
+	--bookmark-bg: rgba(168, 85, 247, 0.2);
+	--bookmark-border: rgba(168, 85, 247, 0.38);
+	--bookmark-text: #e9d5ff;
+	--a4-btn-active-bg: #0891b2;
+	--a4-btn-active-border: #22d3ee;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(168, 85, 247, 0.24);
+	--sketch-btn-active-border: rgba(192, 132, 252, 0.52);
+	--sketch-btn-active-text: #f3e8ff;
+	--text-primary: #e0f2fe;
+	--text-secondary: #64748b;
+	--border-color: #1e293b;
+	--code-bg: #020617;
+	--heading-color: #67e8f9;
+	--bg-1: #090d16;
+	--bg-2: #0e1526;
+	--glow-1: rgba(20, 184, 166, 0.24);
+	--glow-2: rgba(168, 85, 247, 0.24);
+	--grid-line-color: rgba(255, 255, 255, 0.065);
+	--glass-header: rgba(15, 23, 42, 0.52);
+	--glass-toolbar: rgba(21, 31, 54, 0.46);
+	--glass-doc: rgba(11, 17, 30, 0.44);
+	--glass-highlight: rgba(56, 189, 248, 0.16);
+	--btn-edge: #020617;
+	--btn-surface: rgba(30, 41, 59, 0.72);
+}
+
+html[data-font-family="sans-serif"] { --active-font: var(--font-sans); }
+html[data-font-family="serif"] { --active-font: var(--font-serif); }
+html[data-font-family="monospace"] { --active-font: var(--font-mono); }

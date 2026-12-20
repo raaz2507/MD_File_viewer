@@ -1,0 +1,28 @@
+body {
+	background-color: var(--bg-1);
+	background:
+		radial-gradient(circle at 82% 14%, var(--glow-1), transparent 44%),
+		radial-gradient(circle at 16% 80%, var(--glow-2), transparent 46%),
+		linear-gradient(135deg, var(--bg-1), var(--bg-2));
+	background-attachment: scroll;
+	color: var(--text-primary);
+	font-family: var(--active-font);
+	height: 100vh;
+	overflow: hidden;
+	position: relative;
+	transition: background var(--transition-base), color var(--transition-base);
+
+	&::before {
+		content: "";
+		position: fixed;
+		inset: var(--space-0);
+		pointer-events: none;
+		z-index: var(--z-bg);
+		background-image:
+			linear-gradient(var(--grid-line-color) var(--border-width), transparent var(--border-width)),
+			linear-gradient(90deg, var(--grid-line-color) var(--border-width), transparent var(--border-width));
+		background-size: var(--grid-size) var(--grid-size);
+		mask-image: linear-gradient(to bottom, black, transparent);
+		-webkit-mask-image: linear-gradient(to bottom, black, transparent);
+	}
+}

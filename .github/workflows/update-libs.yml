@@ -1,0 +1,33 @@
+name: Update Local Libraries
+
+on:
+  schedule:
+    # Run every Monday at 03:00 UTC
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-libs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update ./lib/ with latest library builds
+        shell: pwsh
+        run: ./update-libs.ps1
+
+      - name: Create Pull Request if libraries changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(lib): update local viewer libraries to latest"
+          title: "chore(lib): update local viewer libraries"
+          body: |
+            Automated weekly update of local frontend libraries in `./lib/` (`marked`, `mermaid`, `katex`, `@highlightjs/cdn-assets`, `roughjs`).
+            Please review `lib/versions.json` and test the viewer before merging.
+          branch: chore/update-local-libs
+          delete-branch: true

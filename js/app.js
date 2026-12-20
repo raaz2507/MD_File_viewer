@@ -5,15 +5,21 @@ class MarkdownViewerApp {
 	constructor(config) {
 		this.config = config;
 		this.currentMarkdown = "";
+		this.storageManager = new window.DocumentStorageManager(config);
+		this.markdownEnhancer = new window.MarkdownEnhancer();
 		this.diagramEngine = new window.DiagramEngine(config.diagram);
+		this.printManager = new window.PrintLayoutManager(this.storageManager, this.diagramEngine);
 		this.themeManager = new window.ThemePreferenceManager(config, (mermaidTheme) => {
-			this.diagramEngine.configureMermaid(mermaidTheme);
-			if (this.currentMarkdown) void this.renderMarkdown(this.currentMarkdown);
+			if (this.currentMarkdown && this.elements?.docContainer) {
+				void this.diagramEngine.rerenderForTheme(this.elements.docContainer, mermaidTheme);
+			} else {
+				this.diagramEngine.configureMermaid(mermaidTheme);
+			}
 		});
 		this.fileManager = new window.FileNavigationManager(config, (fileName, content, fileIndex = 0) => {
 			this.elements.currentFileIcon.textContent = "📄";
 			this.elements.currentFileTitle.textContent = fileName;
-			this.saveLastDocument(fileName, content, fileIndex);
+			this.storageManager.saveLastDocument(fileName, content, fileIndex);
 			this.openPanel(null);
 			if (this.elements.docScrollArea) this.elements.docScrollArea.scrollTop = 0;
 			void this.renderMarkdown(content);
@@ -24,11 +30,19 @@ class MarkdownViewerApp {
 		this.elements = {
 			sidebar: document.getElementById("sidebar"),
 			outlinePanel: document.getElementById("outline-panel"),
+			controlsPanel: document.getElementById("controls-panel"),
+			statusPanel: document.getElementById("diagram-status-panel"),
+			printPanel: document.getElementById("print-control-panel"),
 			panelBackdrop: document.getElementById("panel-backdrop"),
 			btnCollapseSidebar: document.getElementById("btn-collapse-sidebar"),
 			btnExpandSidebar: document.getElementById("btn-expand-sidebar"),
 			btnCollapseOutline: document.getElementById("btn-collapse-outline"),
 			btnToggleOutline: document.getElementById("btn-toggle-outline"),
+			btnToggleControls: document.getElementById("btn-toggle-controls"),
+			btnCollapseControls: document.getElementById("btn-collapse-controls"),
+			btnToggleStatus: document.getElementById("btn-toggle-status"),
+			btnCollapseStatus: document.getElementById("btn-collapse-status"),
+			btnTogglePrint: document.getElementById("btn-toggle-print"),
 			btnOpenExternal: document.getElementById("btn-open-external-file"),
 			universalFileInput: document.getElementById("universal-file-input"),
 			btnOpenFolder: document.getElementById("btn-open-external-folder"),
@@ -44,10 +58,28 @@ class MarkdownViewerApp {
 			scrollTopPct: document.getElementById("scroll-top-pct"),
 			btnReload: document.getElementById("btn-reload"),
 			btnClearDoc: document.getElementById("btn-clear-doc"),
+			btnExportDocLayout: document.getElementById("btn-export-doc-layout"),
+			btnImportDocLayout: document.getElementById("btn-import-doc-layout"),
+			layoutModeSlider: document.getElementById("layout-mode-slider"),
+			inputImportDocLayout: document.getElementById("input-import-doc-layout"),
 			btnFitAll: document.getElementById("btn-fit-all"),
+			diagramStyleGroup: document.getElementById("diagram-style-group"),
+			viewModeSlider: document.getElementById("view-mode-slider"),
 			btnPrint: document.getElementById("btn-print"),
+			printPanel: document.getElementById("print-control-panel"),
+			printOrientation: document.getElementById("print-orientation"),
+			printMargin: document.getElementById("print-margin"),
+			printMarginCustom: document.getElementById("print-margin-custom"),
+			printColorMode: document.getElementById("print-color-mode"),
+			printPageNumbers: document.getElementById("print-page-numbers"),
+			btnPrintExecute: document.getElementById("btn-print-execute"),
+			btnPrintClose: document.getElementById("btn-print-close"),
 			themeSlider: document.getElementById("theme-slider"),
+			btnColorMode: document.getElementById("btn-color-mode"),
+			selectCodeTheme: document.getElementById("select-code-theme"),
+			selectCodeBg: document.getElementById("select-code-bg"),
 			selectFontFamily: document.getElementById("select-font-family"),
+			textAlignGroup: document.getElementById("text-align-group"),
 			fontSizePopoverWrap: document.getElementById("font-size-popover-wrap"),
 			btnFontSizeToggle: document.getElementById("btn-font-size-toggle"),
 			fontSizeDropdown: document.getElementById("font-size-dropdown"),
@@ -57,45 +89,42 @@ class MarkdownViewerApp {
 		};
 
 		this.themeManager.init(this.elements);
-		this.diagramEngine.configureMermaid(this.themeManager.getMermaidTheme());
+		const savedStyle = this.loadDiagramStyle();
+		this.diagramEngine.configureMermaid(this.themeManager.getMermaidTheme(), savedStyle);
+		this.updateDiagramStyleButtons(savedStyle);
+		this.diagramEngine.initLayoutModeSlider(this.elements.layoutModeSlider, this.elements.docContainer);
 		this.fileManager.init(this.elements);
+		this.printManager.init(this.elements);
+		this.diagramStatusPanel = new window.DiagramStatusPanel(
+			this.elements.statusPanel,
+			() => this.openPanel(null)
+		);
+		this.mobileDock = new window.MobileNotchDock(document.querySelector(".mobile-bottom-dock"));
+		let statusRaf = null;
+		const scheduleStatusRefresh = () => {
+			if (statusRaf) cancelAnimationFrame(statusRaf);
+			statusRaf = requestAnimationFrame(() => {
+				statusRaf = null;
+				this.diagramStatusPanel?.analyze(this.elements.docContainer, this.printManager.isA4View);
+			});
+		};
+		document.addEventListener("mdviewer:diagram-status-refresh", scheduleStatusRefresh);
 		this.bindGlobalActions();
+		if (window.innerWidth > 768) {
+			this.openPanel("controls");
+		} else {
+			this.mobileDock?.sync(true);
+		}
 		void this.restoreLastDocument();
 	}
 
-	saveLastDocument(fileName, content, fileIndex = 0) {
-		const storage = this.config.storage;
-		if (!storage) return;
-		try {
-			if (content.length <= storage.maxDocBytes) {
-				localStorage.setItem(storage.lastDocTitle, fileName);
-				localStorage.setItem(storage.lastDocContent, content);
-				localStorage.setItem(storage.lastActiveIdx, String(fileIndex));
-			} else {
-				localStorage.removeItem(storage.lastDocTitle);
-				localStorage.removeItem(storage.lastDocContent);
-			}
-			localStorage.setItem(storage.lastScrollTop, "0");
-		} catch {
-			// Ignore storage quota or security restrictions.
-		}
-	}
-
 	async restoreLastDocument() {
-		const storage = this.config.storage;
 		try {
-			const savedFilesRaw = storage ? localStorage.getItem(storage.lastFiles) : null;
-			const savedIdx = storage ? Number(localStorage.getItem(storage.lastActiveIdx) || "0") : 0;
-			const savedContent = storage ? localStorage.getItem(storage.lastDocContent) : null;
-			const savedTitle = storage ? localStorage.getItem(storage.lastDocTitle) : null;
-			const savedScroll = storage ? Number(localStorage.getItem(storage.lastScrollTop) || "0") : 0;
+			const { parsedFiles, savedIdx, savedContent, savedTitle, savedScroll } = this.storageManager.loadLastDocument();
 
-			if (savedFilesRaw) {
-				const parsedFiles = JSON.parse(savedFilesRaw);
-				if (Array.isArray(parsedFiles) && parsedFiles.length > 0) {
-					const safeIdx = Math.max(0, Math.min(parsedFiles.length - 1, savedIdx));
-					this.fileManager.restoreEntries(parsedFiles, `Restored (${parsedFiles.length})`, safeIdx);
-				}
+			if (parsedFiles) {
+				const safeIdx = Math.max(0, Math.min(parsedFiles.length - 1, savedIdx));
+				this.fileManager.restoreEntries(parsedFiles, `Restored (${parsedFiles.length})`, safeIdx);
 			} else if (savedContent) {
 				this.fileManager.restoreEntries(
 					[{ name: savedTitle || "Restored Document", fileName: savedTitle || "Restored Document", content: savedContent }],
@@ -123,18 +152,7 @@ class MarkdownViewerApp {
 	}
 
 	clearSavedDocument() {
-		const storage = this.config.storage;
-		try {
-			if (storage) {
-				localStorage.removeItem(storage.lastDocTitle);
-				localStorage.removeItem(storage.lastDocContent);
-				localStorage.removeItem(storage.lastFiles);
-				localStorage.removeItem(storage.lastActiveIdx);
-				localStorage.removeItem(storage.lastScrollTop);
-			}
-		} catch {
-			// Ignore storage errors.
-		}
+		this.storageManager.clearSavedDocument();
 		this.currentMarkdown = "";
 		this.fileManager.clearFiles();
 		if (this.elements.docScrollArea) this.elements.docScrollArea.scrollTop = 0;
@@ -149,7 +167,7 @@ class MarkdownViewerApp {
 		const maxScroll = scrollHeight - clientHeight;
 		const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
 		const roundedPct = Math.round(pct);
-		if (scrollProgressFill) scrollProgressFill.style.width = `${pct}%`;
+		if (scrollProgressFill) scrollProgressFill.style.transform = `scaleX(${pct / 100})`;
 		if (btnScrollTop) {
 			btnScrollTop.style.setProperty("--scroll-pct", `${pct}%`);
 			btnScrollTop.classList.toggle("visible", scrollTop > 200);
@@ -158,31 +176,84 @@ class MarkdownViewerApp {
 	}
 
 	openPanel(panelName) {
-		const { sidebar, outlinePanel, panelBackdrop, btnExpandSidebar, btnToggleOutline } = this.elements;
+		const {
+			sidebar,
+			outlinePanel,
+			controlsPanel,
+			statusPanel,
+			printPanel,
+			panelBackdrop,
+			btnExpandSidebar,
+			btnToggleOutline,
+			btnToggleControls,
+			btnToggleStatus,
+			btnTogglePrint
+		} = this.elements;
 		const showFiles = panelName === "files";
 		const showOutline = panelName === "outline";
-		const anyOpen = showFiles || showOutline;
+		const showControls = panelName === "controls";
+		const showStatus = panelName === "status";
+		const showPrint = panelName === "print";
+		const showBackdrop = showFiles || showOutline || showStatus || showPrint;
 
 		sidebar?.classList.toggle("open", showFiles);
 		sidebar?.setAttribute("aria-hidden", String(!showFiles));
 		outlinePanel?.classList.toggle("open", showOutline);
 		outlinePanel?.setAttribute("aria-hidden", String(!showOutline));
+		controlsPanel?.classList.toggle("open", showControls);
+		controlsPanel?.setAttribute("aria-hidden", String(!showControls));
+		statusPanel?.classList.toggle("open", showStatus);
+		statusPanel?.setAttribute("aria-hidden", String(!showStatus));
+		printPanel?.classList.toggle("open", showPrint);
+		printPanel?.setAttribute("aria-hidden", String(!showPrint));
 
 		btnExpandSidebar?.classList.toggle("active", showFiles);
 		btnToggleOutline?.classList.toggle("active", showOutline);
-		panelBackdrop?.classList.toggle("open", anyOpen);
+		btnToggleControls?.classList.toggle("active", showControls);
+		btnToggleStatus?.classList.toggle("active", showStatus);
+		btnTogglePrint?.classList.toggle("active", showPrint);
+		panelBackdrop?.classList.toggle("open", showBackdrop);
+		this.mobileDock?.sync();
 	}
 
 	bindGlobalActions() {
 		const togglePanel = (name) => {
-			const target = name === "files" ? this.elements.sidebar : this.elements.outlinePanel;
+			const map = {
+				files: this.elements.sidebar,
+				outline: this.elements.outlinePanel,
+				controls: this.elements.controlsPanel,
+				status: this.elements.statusPanel,
+				print: this.elements.printPanel
+			};
+			const target = map[name];
 			const isOpen = target?.classList.contains("open");
 			this.openPanel(isOpen ? null : name);
 		};
 		this.elements.btnCollapseSidebar?.addEventListener("click", () => this.openPanel(null));
 		this.elements.btnCollapseOutline?.addEventListener("click", () => this.openPanel(null));
+		this.elements.btnCollapseControls?.addEventListener("click", () => this.openPanel(null));
+		this.elements.btnCollapseStatus?.addEventListener("click", () => this.openPanel(null));
+		this.elements.btnPrintClose?.addEventListener("click", () => this.openPanel(null));
 		this.elements.btnExpandSidebar?.addEventListener("click", () => togglePanel("files"));
 		this.elements.btnToggleOutline?.addEventListener("click", () => togglePanel("outline"));
+		this.elements.btnToggleControls?.addEventListener("click", () => togglePanel("controls"));
+		this.elements.btnToggleStatus?.addEventListener("click", async () => {
+			if (this.elements.docContainer) {
+				await this.diagramEngine.renderAllPending(this.elements.docContainer);
+			}
+			this.diagramStatusPanel?.analyze(this.elements.docContainer, this.printManager.isA4View);
+			togglePanel("status");
+		});
+		this.elements.btnTogglePrint?.addEventListener("click", async () => {
+			const isOpen = this.elements.printPanel?.classList.contains("open");
+			if (!isOpen) {
+				if (!this.printManager.isA4View) {
+					await this.printManager.toggleA4View();
+				}
+				this.printManager.applyPrintSettings();
+			}
+			togglePanel("print");
+		});
 		this.elements.panelBackdrop?.addEventListener("click", () => this.openPanel(null));
 		document.addEventListener("keydown", (e) => {
 			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
@@ -194,155 +265,124 @@ class MarkdownViewerApp {
 		});
 
 		this.elements.btnFitAll?.addEventListener("click", () => this.diagramEngine.fitAll(this.elements.docContainer));
-		this.elements.btnPrint?.addEventListener("click", () => window.print());
-		this.elements.btnReload?.addEventListener("click", () => {
-			if (this.currentMarkdown) void this.renderMarkdown(this.currentMarkdown);
-			else this.renderWelcome();
+		this.elements.diagramStyleGroup?.querySelectorAll(".style-btn").forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const nextStyle = btn.dataset.style || "auto";
+				this.saveDiagramStyle(nextStyle);
+				this.updateDiagramStyleButtons(nextStyle);
+				const appMermaidTheme = this.themeManager.getMermaidTheme();
+				this.diagramEngine.diagramStyle = nextStyle;
+				if (this.currentMarkdown && this.elements?.docContainer) {
+					void this.diagramEngine.rerenderForTheme(this.elements.docContainer, appMermaidTheme);
+				} else {
+					this.diagramEngine.configureMermaid(appMermaidTheme, nextStyle);
+				}
+			});
+		});
+		this.elements.btnReload?.addEventListener("click", async () => {
+			if (this.currentMarkdown) {
+				await this.renderMarkdown(this.currentMarkdown, { forceRenderDiagrams: true });
+			} else {
+				this.renderWelcome();
+			}
+		});
+
+		let resizeFitTimer = null;
+		window.addEventListener("resize", () => {
+			clearTimeout(resizeFitTimer);
+			resizeFitTimer = setTimeout(() => {
+				if (this.elements.docContainer && !this.printManager.isA4View) {
+					this.diagramEngine.fitAll(this.elements.docContainer);
+				}
+			}, 150);
 		});
 		this.elements.btnClearDoc?.addEventListener("click", () => this.clearSavedDocument());
+		this.elements.btnExportDocLayout?.addEventListener("click", () => this.diagramEngine.exportDocumentLayouts(this.elements.currentFileTitle?.textContent));
+		this.elements.btnImportDocLayout?.addEventListener("click", () => this.elements.inputImportDocLayout?.click());
+		this.elements.inputImportDocLayout?.addEventListener("change", async (e) => {
+			const file = e.target.files?.[0];
+			if (!file) return;
+			await this.diagramEngine.importDocumentLayouts(file, this.elements.docContainer);
+			e.target.value = "";
+		});
 		this.elements.btnScrollTop?.addEventListener("click", () => {
 			this.elements.docScrollArea?.scrollTo({ top: 0, behavior: "smooth" });
 		});
 
 		let scrollTimer = null;
+		let scrollRaf = null;
 		this.elements.docScrollArea?.addEventListener("scroll", () => {
-			this.updateScrollUI();
-			if (!this.currentMarkdown || !this.config.storage?.lastScrollTop) return;
+			if (!scrollRaf) {
+				scrollRaf = requestAnimationFrame(() => {
+					scrollRaf = null;
+					this.updateScrollUI();
+				});
+			}
+			if (!this.currentMarkdown) return;
 			clearTimeout(scrollTimer);
 			scrollTimer = setTimeout(() => {
-				try {
-					localStorage.setItem(this.config.storage.lastScrollTop, String(this.elements.docScrollArea.scrollTop));
-				} catch {
-					// Ignore storage errors.
-				}
+				this.storageManager.saveScrollTop(this.elements.docScrollArea.scrollTop);
 			}, 150);
-		});
+		}, { passive: true });
 	}
 
-	async renderMarkdown(markdownText) {
+	async renderMarkdown(markdownText, { forceRenderDiagrams = false } = {}) {
 		this.currentMarkdown = markdownText;
-		const { docContainer } = this.elements;
+		const { docContainer, docScrollArea, tocList } = this.elements;
+		const prevScrollTop = docScrollArea ? docScrollArea.scrollTop : 0;
 		try {
 			docContainer.innerHTML = marked.parse(markdownText);
-			if (typeof renderMathInElement === "function") {
+			if (typeof renderMathInElement === "function" && typeof katex !== "undefined") {
 				renderMathInElement(docContainer, {
 					delimiters: this.config.katexDelimiters,
 					throwOnError: false
 				});
 			}
-			await this.diagramEngine.renderInContainer(docContainer);
-			this.enhanceCodeBlocks(docContainer);
-			this.enhanceTables(docContainer);
-			this.enhanceCallouts(docContainer);
-			this.buildOutline(docContainer);
+			const useLazy = !this.printManager.isA4View && !forceRenderDiagrams;
+			await this.diagramEngine.renderInContainer(docContainer, { lazy: useLazy });
+			this.printManager.enhanceDiagramsForPrint(docContainer);
+			this.markdownEnhancer.enhanceAll(docContainer, tocList, () => this.openPanel(null));
+			if (this.printManager.isA4View) {
+				docContainer.querySelectorAll(".diagram-wrapper").forEach((w) => {
+					const m = w.querySelector(".mermaid");
+					const s = w.querySelector("svg");
+					if (m) {
+						m.style.width = "";
+						m.style.height = "";
+					}
+					if (s) s.style.transform = "";
+				});
+				this.printManager.applyA4Pagination();
+				this.diagramEngine.fitAll(docContainer);
+				this.printManager.applyA4Pagination();
+			}
+			this.themeManager.syncCodeMixedState();
+			if (docScrollArea && prevScrollTop > 0) {
+				docScrollArea.scrollTop = prevScrollTop;
+			}
 			this.updateScrollUI();
+			this.diagramStatusPanel?.analyze(docContainer, this.printManager.isA4View);
 		} catch (err) {
 			docContainer.innerHTML = `<div class="error-banner">Error parsing markdown: ${err.message}</div>`;
 		}
 	}
 
-	enhanceCodeBlocks(container) {
-		container.querySelectorAll("pre code").forEach((codeEl) => {
-			if (typeof hljs !== "undefined") {
-				hljs.highlightElement(codeEl);
-			}
-			const pre = codeEl.parentElement;
-			if (!pre || pre.querySelector(".btn-copy-code")) return;
-
-			const copyBtn = document.createElement("button");
-			copyBtn.type = "button";
-			copyBtn.className = "btn-copy-code";
-			copyBtn.textContent = "📋 Copy";
-			copyBtn.title = "Copy code";
-			copyBtn.addEventListener("click", async () => {
-				try {
-					await navigator.clipboard.writeText(codeEl.textContent || "");
-					copyBtn.textContent = "✅ Copied";
-				} catch {
-					copyBtn.textContent = "❌ Failed";
-				}
-				setTimeout(() => {
-					copyBtn.textContent = "📋 Copy";
-				}, 1500);
-			});
-			pre.appendChild(copyBtn);
-		});
+	loadDiagramStyle() {
+		const saved = window.MDVStorageUtils.getItem("mdv_mermaid_style");
+		if (saved) return saved;
+		return window.MDVStorageUtils.getItem("mdv_mermaid_look") === "handDrawn" ? "sketch" : "auto";
 	}
 
-	enhanceTables(container) {
-		container.querySelectorAll("table").forEach((table) => {
-			if (table.parentElement?.classList.contains("table-scroll-wrap")) return;
-			const wrap = document.createElement("div");
-			wrap.className = "table-scroll-wrap";
-			table.parentNode?.insertBefore(wrap, table);
-			wrap.appendChild(table);
-		});
+	saveDiagramStyle(style) {
+		window.MDVStorageUtils.setItem("mdv_mermaid_style", style);
 	}
 
-	enhanceCallouts(container) {
-		const calloutMap = {
-			NOTE: { icon: "ℹ️", label: "Note", cls: "note" },
-			TIP: { icon: "💡", label: "Tip", cls: "tip" },
-			IMPORTANT: { icon: "❗", label: "Important", cls: "important" },
-			WARNING: { icon: "⚠️", label: "Warning", cls: "warning" },
-			CAUTION: { icon: "🛑", label: "Caution", cls: "caution" }
-		};
-
-		container.querySelectorAll("blockquote").forEach((bq) => {
-			const firstP = bq.querySelector("p");
-			if (!firstP) return;
-			const match = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(?:<br\s*\/?>|\n)?/i);
-			if (!match) return;
-
-			const key = match[1].toUpperCase();
-			const meta = calloutMap[key];
-			firstP.innerHTML = firstP.innerHTML.slice(match[0].length).trim();
-			if (!firstP.innerHTML) firstP.remove();
-
-			bq.classList.add("callout", `callout-${meta.cls}`);
-			const title = document.createElement("div");
-			title.className = "callout-title";
-			title.textContent = `${meta.icon} ${meta.label}`;
-			bq.prepend(title);
-		});
-	}
-
-	buildOutline(container) {
-		const { tocList } = this.elements;
-		if (!tocList) return;
-		const headings = Array.from(container.querySelectorAll("h1, h2, h3"));
-		if (headings.length === 0) {
-			tocList.innerHTML = `<div class="nav-empty-hint">No headings found in this document.</div>`;
-			return;
-		}
-
-		tocList.innerHTML = `<div class="nav-category">Table of Contents (${headings.length})</div>`;
-		headings.forEach((heading, idx) => {
-			const level = Number(heading.tagName.slice(1));
-			if (!heading.id) {
-				const slug = (heading.textContent || "")
-					.toLowerCase()
-					.replace(/[^\w\s-]/g, "")
-					.trim()
-					.replace(/\s+/g, "-");
-				heading.id = slug ? `${slug}-${idx}` : `section-${idx}`;
-			}
-
-			const item = document.createElement("button");
-			item.type = "button";
-			item.className = `nav-item toc-item toc-level-${level}`;
-			item.title = heading.textContent || "";
-
-			const label = document.createElement("span");
-			label.className = "label";
-			label.textContent = heading.textContent || "";
-
-			item.appendChild(label);
-			item.addEventListener("click", () => {
-				heading.scrollIntoView({ behavior: "smooth", block: "start" });
-				this.openPanel(null);
-			});
-			tocList.appendChild(item);
+	updateDiagramStyleButtons(style) {
+		document.documentElement.setAttribute("data-mermaid-style", style);
+		this.elements.diagramStyleGroup?.querySelectorAll(".style-btn").forEach((btn) => {
+			const isActive = btn.dataset.style === style;
+			btn.classList.toggle("active", isActive);
+			btn.setAttribute("aria-pressed", String(isActive));
 		});
 	}
 

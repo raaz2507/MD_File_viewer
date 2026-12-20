@@ -1,0 +1,7 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: var(--space-0, 0);
+	padding: var(--space-0, 0);
+}

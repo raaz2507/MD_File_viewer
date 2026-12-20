@@ -4,18 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Universal Markdown & Diagram Reader</title>
+    <script>
+        (function () {
+            try {
+                var root = document.documentElement;
+                var theme = localStorage.getItem("mdviewer_theme");
+                if (theme) root.setAttribute("data-theme", theme);
+                var font = localStorage.getItem("mdviewer_font_family");
+                if (font) root.setAttribute("data-font-family", font);
+                var look = localStorage.getItem("mdv_mermaid_style") || localStorage.getItem("mdv_mermaid_look");
+                if (look) root.setAttribute("data-mermaid-style", look);
+                var pct = Number(localStorage.getItem("mdviewer_font_size_pct"));
+                if (pct >= 75 && pct <= 150) {
+                    root.style.setProperty("--doc-font-size", (16 * pct / 100).toFixed(2) + "px");
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="css/viewer.css">
-    <!-- Marked Markdown Parser (Latest) -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- Mermaid.js v11 (Latest) -->
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-    <!-- KaTeX Math Renderer -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
-    <!-- Highlight.js Syntax Highlighter -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
+    <!-- Local Libraries (Instant Load, Offline-Ready, Updated via update-libs.ps1) -->
+    <script defer src="lib/marked/marked.min.js"></script>
+    <script defer src="lib/mermaid/mermaid.min.js"></script>
+    <script defer src="lib/roughjs/rough.js"></script>
+    <link rel="stylesheet" href="lib/katex/katex.min.css">
+    <script defer src="lib/katex/katex.min.js"></script>
+    <script defer src="lib/katex/contrib/auto-render.min.js"></script>
+    <script defer src="lib/highlightjs/highlight.min.js"></script>
 </head>
 <body>
     <div class="app-container">
@@ -68,15 +82,199 @@
             </nav>
         </aside>
 
-        <!-- Right-Side Vertical Rail Buttons (Bottom-to-Up) -->
-        <div class="side-rail" aria-label="Workspace and Index">
-            <button id="btn-expand-sidebar" class="side-rail-btn" title="Open Files &amp; Workspace (Ctrl+B)">
-                <span class="side-rail-label">📂 Files</span>
-            </button>
-            <button id="btn-toggle-outline" class="side-rail-btn" title="Open Document Index">
-                <span class="side-rail-label">📑 Index</span>
-            </button>
+        <!-- Floating Print Control Panel (Left) -->
+        <aside class="floating-panel floating-panel--left print-control-panel" id="print-control-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Print &amp; PDF</h2>
+                    <p>A4 layout &amp; export</p>
+                </div>
+                <button id="btn-print-close" type="button" title="Close Print Panel (Esc)">✕</button>
+            </div>
+            <div class="nav-list print-panel-body">
+                <div class="print-panel-group">
+                    <label for="print-orientation">Orientation:</label>
+                    <select id="print-orientation">
+                        <option value="portrait" selected>Portrait (210×297mm)</option>
+                        <option value="landscape">Landscape (297×210mm)</option>
+                    </select>
+                </div>
+
+                <div class="print-panel-group">
+                    <label for="print-margin">Margin:</label>
+                    <select id="print-margin">
+                        <option value="15mm" selected>Normal (15mm)</option>
+                        <option value="8mm">Narrow (8mm)</option>
+                        <option value="22mm">Wide (22mm)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <input type="number" id="print-margin-custom" min="0" max="40" value="15" hidden title="Custom margin in mm">
+                </div>
+
+                <div class="print-panel-group">
+                    <label for="print-color-mode">Color:</label>
+                    <select id="print-color-mode">
+                        <option value="color" selected>Color</option>
+                        <option value="bw">B&amp;W (Grayscale)</option>
+                    </select>
+                </div>
+
+                <div class="print-panel-group">
+                    <label class="print-checkbox-label">
+                        <input type="checkbox" id="print-page-numbers"> Page Numbers
+                    </label>
+                </div>
+
+                <div class="print-panel-actions">
+                    <button id="btn-print-execute" class="btn-primary" type="button">🖨️ Print / Save PDF</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Side Rails (Desktop: Left & Right vertical rails; Mobile: Notched floating-orb SVG dock) -->
+        <div class="mobile-bottom-dock">
+            <svg class="mobile-dock-notch-bg" aria-hidden="true">
+                <path class="mobile-dock-notch-path" d=""></path>
+            </svg>
+            <div class="mobile-dock-orb" aria-hidden="true"></div>
+            <!-- Right-Side Vertical Rail Buttons (Desktop: Right; Mobile: 1st-2nd) -->
+            <div class="side-rail" aria-label="Workspace and Index">
+                <button id="btn-expand-sidebar" class="side-rail-btn" title="Open Files &amp; Workspace (Ctrl+B)">
+                    <img class="side-rail-icon" src="assets/icons/files.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Files</span>
+                </button>
+                <button id="btn-toggle-outline" class="side-rail-btn" title="Open Document Index">
+                    <img class="side-rail-icon" src="assets/icons/index.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Index</span>
+                </button>
+            </div>
+            <!-- Left-Side Vertical Rail Buttons (Desktop: Left; Mobile: 3rd-5th) -->
+            <div class="side-rail side-rail--left" aria-label="Diagram Status, Controls and Print">
+                <button id="btn-toggle-status" class="side-rail-btn" title="Open Diagram Status List">
+                    <img class="side-rail-icon" src="assets/icons/status.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Status</span>
+                </button>
+                <button id="btn-toggle-controls" class="side-rail-btn" title="Toggle Controls Panel">
+                    <img class="side-rail-icon" src="assets/icons/controls.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Controls</span>
+                </button>
+                <button id="btn-toggle-print" class="side-rail-btn" title="Open Print &amp; PDF Setup">
+                    <img class="side-rail-icon" src="assets/icons/print.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Print</span>
+                </button>
+            </div>
         </div>
+
+        <!-- Floating Controls Panel (Left) -->
+        <aside class="floating-panel floating-panel--left" id="controls-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Controls</h2>
+                    <p>Typography, Code &amp; Page</p>
+                </div>
+                <button id="btn-collapse-controls" title="Close Controls Panel (Esc)">✕</button>
+            </div>
+            <div class="nav-list app-toolbar">
+                <div class="toolbar-actions">
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--text" role="region" aria-labelledby="legend-text">
+                        <legend id="legend-text">Text</legend>
+                        <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
+                            <button id="btn-font-size-toggle" type="button" title="Adjust Font Size">🔤 <span id="font-size-label">100%</span> ▾</button>
+                            <div class="font-size-dropdown" id="font-size-dropdown" aria-hidden="true">
+                                <div class="font-size-dropdown-header">
+                                    <span>Font Scale</span>
+                                    <button id="btn-font-reset" type="button" title="Reset font size to 100%">100%</button>
+                                </div>
+                                <input type="range" id="font-size-slider" min="75" max="150" step="5" value="100" title="Font Size Scale">
+                            </div>
+                        </div>
+
+                        <select id="select-font-family" title="Font Family" aria-label="Font Family"></select>
+
+                        <div class="align-btn-group" id="text-align-group" role="group" aria-label="Text Alignment">
+                            <button type="button" class="align-btn" data-align="left" title="Align Left" aria-pressed="true">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h8v1.5H2zm0 3.5h12v1.5H2zm0 3.5h8V15H2z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="center" title="Align Center" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm2 3.5h8v1.5H4zm-2 3.5h12v1.5H2zm2 3.5h8V15H4z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="right" title="Align Right" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm4 3.5h8v1.5H6zm-4 3.5h12v1.5H2zm4 3.5h8V15H6z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="justify" title="Justify" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12V15H2z"/></svg>
+                            </button>
+                        </div>
+
+                        <button id="btn-color-mode" type="button" class="btn-color-toggle" title="Toggle Document Color / B&amp;W View" aria-pressed="false">🌈 Color</button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--code" role="region" aria-labelledby="legend-code">
+                        <legend id="legend-code">Code</legend>
+                        <select id="select-code-theme" title="Code Syntax Theme" aria-label="Code Syntax Theme"></select>
+                        <select id="select-code-bg" title="Code Block Background" aria-label="Code Block Background"></select>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--doc" role="region" aria-labelledby="legend-doc">
+                        <legend id="legend-doc">Document</legend>
+                        <div class="layout-action-row" role="group" aria-label="Layout Import and Export">
+                            <span class="layout-sub-label">Layout</span>
+                            <button id="btn-export-doc-layout" class="btn-icon-round" type="button" title="Export Diagram Layouts (.json)" aria-label="Export Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/download.svg" alt="" width="15" height="15">
+                            </button>
+                            <button id="btn-import-doc-layout" class="btn-icon-round" type="button" title="Import Diagram Layouts (.json)" aria-label="Import Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/upload.svg" alt="" width="15" height="15">
+                            </button>
+                        </div>
+                        <div class="view-mode-slider layout-mode-slider" id="layout-mode-slider" role="radiogroup" aria-label="Diagram Layout Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-layout-mode="default" role="radio" aria-checked="false" title="Use Default Mermaid Layout">Default</button>
+                            <button type="button" class="view-mode-btn" data-layout-mode="custom" role="radio" aria-checked="true" title="Use Custom / Loaded Layout">Custom</button>
+                        </div>
+                        <input type="file" id="input-import-doc-layout" accept=".json" hidden>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--diagrams" role="region" aria-labelledby="legend-diagrams">
+                        <legend id="legend-diagrams">Diagrams</legend>
+                        <button id="btn-fit-all" title="Fit all diagrams to screen">📐 Fit All</button>
+                        <div class="diagram-style-group" id="diagram-style-group" role="group" aria-label="Diagram Style">
+                            <button type="button" class="style-btn" data-style="auto" title="Auto (Matches App Theme)" aria-pressed="true">Auto</button>
+                            <button type="button" class="style-btn" data-style="neo" title="Mermaid Neo Style" aria-pressed="false">Neo</button>
+                            <button type="button" class="style-btn" data-style="redux" title="Mermaid Redux Style" aria-pressed="false">Redux</button>
+                            <button type="button" class="style-btn" data-style="redux-color" title="Mermaid Redux Color Style" aria-pressed="false">Color</button>
+                            <button type="button" class="style-btn" data-style="classic" title="Mermaid Classic Style" aria-pressed="false">Classic</button>
+                            <button type="button" class="style-btn" data-style="forest" title="Mermaid Forest Theme" aria-pressed="false">Forest</button>
+                            <button type="button" class="style-btn" data-style="neutral" title="Mermaid Neutral (Print) Theme" aria-pressed="false">Neutral</button>
+                            <button type="button" class="style-btn" data-style="sketch" title="Hand-Drawn Sketch Look" aria-pressed="false">✏️ Sketch</button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--page" role="region" aria-labelledby="legend-page">
+                        <legend id="legend-page">Page &amp; Export</legend>
+                        <div class="view-mode-slider" id="view-mode-slider" role="radiogroup" aria-label="Page View Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-mode="web" role="radio" aria-checked="true" title="Continuous Web View">Web</button>
+                            <button type="button" class="view-mode-btn" data-mode="a4" role="radio" aria-checked="false" title="A4 Sheet View">A4</button>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Floating Diagram Status Panel (Left) -->
+        <aside class="floating-panel floating-panel--left" id="diagram-status-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Diagram Status</h2>
+                    <p>Readability &amp; Rotation Check</p>
+                </div>
+                <button id="btn-collapse-status" title="Close Status Panel (Esc)">✕</button>
+            </div>
+            <div class="diagram-status-summary" id="diagram-status-summary"></div>
+            <div class="nav-list diagram-status-body">
+                <ol class="diagram-status-ol" id="diagram-status-list"></ol>
+            </div>
+        </aside>
 
         <!-- Main Content Area -->
         <main class="main-content">
@@ -92,39 +290,17 @@
                         </div>
 
                         <div class="header-controls">
-                            <div class="control-group">
-                                <span class="control-label">🎨</span>
+                            <fieldset class="toolbar-fieldset toolbar-fieldset--header-doc" role="region" aria-labelledby="legend-header-doc">
+                                <legend id="legend-header-doc">Document</legend>
+                                <button id="btn-reload" type="button" title="Reload current document">🔄 Reload</button>
+                                <button id="btn-clear-doc" type="button" title="Close current document &amp; clear saved state">🗑️ Clear</button>
+                            </fieldset>
+                            <fieldset class="toolbar-fieldset toolbar-fieldset--header-theme" role="region" aria-labelledby="legend-header-theme">
+                                <legend id="legend-header-theme" aria-label="Theme">🎨</legend>
                                 <div class="theme-slider" id="theme-slider" role="radiogroup" aria-label="Theme"></div>
-                            </div>
-
-                            <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
-                                <button id="btn-font-size-toggle" type="button" title="Adjust Font Size">🔤 <span id="font-size-label">100%</span> ▾</button>
-                                <div class="font-size-dropdown" id="font-size-dropdown" aria-hidden="true">
-                                    <div class="font-size-dropdown-header">
-                                        <span>Font Scale</span>
-                                        <button id="btn-font-reset" type="button" title="Reset font size to 100%">100%</button>
-                                    </div>
-                                    <input type="range" id="font-size-slider" min="75" max="150" step="5" value="100" title="Font Size Scale">
-                                </div>
-                            </div>
-
-                            <div class="control-group">
-                                <label for="select-font-family">✍️</label>
-                                <select id="select-font-family" title="Font Family"></select>
-                            </div>
+                            </fieldset>
                         </div>
                     </header>
-
-                    <!-- Part 2: Toolbar (just below Header) -->
-                    <div class="app-toolbar">
-                        <div class="toolbar-actions">
-                            <button id="btn-fit-all" title="Fit all diagrams to screen">📐 Fit All</button>
-                            <button id="btn-print" title="Print or Save as A4 PDF">🖨️ Print / PDF</button>
-                            <button id="btn-reload" title="Reload current document">🔄 Reload</button>
-                            <button id="btn-clear-doc" title="Close current document &amp; clear saved state">🗑️ Clear</button>
-                        </div>
-                        <span class="toolbar-hint">💡 Ctrl + Wheel on diagram to zoom</span>
-                    </div>
 
                     <!-- Dynamic Scroll Progress Border -->
                     <div class="scroll-progress-track" aria-hidden="true">
@@ -144,14 +320,33 @@
                     <span class="scroll-top-pct" id="scroll-top-pct">0%</span>
                 </span>
             </button>
+
         </main>
     </div>
 
     <!-- Modular OOPs Viewer Scripts (file:// & http:// compatible) -->
     <script defer src="js/config.js"></script>
+    <script defer src="js/core/storage-utils.js"></script>
+    <script defer src="js/core/dom-utils.js"></script>
+    <script defer src="js/storage-manager.js"></script>
     <script defer src="js/theme-manager.js"></script>
+    <script defer src="js/diagram/diagram-layout-store.js"></script>
+    <script defer src="js/diagram/diagram-exporter.js"></script>
+    <script defer src="js/diagram/sketch-styler.js"></script>
+    <script defer src="js/diagram/diagram-viewport.js"></script>
+    <script defer src="js/diagram/diagram-node-mover.js"></script>
+    <script defer src="js/diagram/mermaid-renderer.js"></script>
+    <script defer src="js/diagram/diagram-status-panel.js"></script>
     <script defer src="js/diagram-engine.js"></script>
+    <script defer src="js/markdown/code-block-enhancer.js"></script>
+    <script defer src="js/markdown/toc-builder.js"></script>
+    <script defer src="js/markdown-enhancer.js"></script>
+    <script defer src="js/print/a4-paginator.js"></script>
+    <script defer src="js/print/print-settings.js"></script>
+    <script defer src="js/print-manager.js"></script>
     <script defer src="js/file-manager.js"></script>
+    <script defer src="js/version-checker.js"></script>
+    <script defer src="js/ui/mobile-dock.js"></script>
     <script defer src="js/app.js"></script>
 </body>
 </html>

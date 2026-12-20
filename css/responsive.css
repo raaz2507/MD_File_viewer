@@ -1,0 +1,237 @@
+@media (max-width: 1024px) {
+	.doc-container {
+		padding: var(--space-12) var(--space-14) var(--space-24);
+	}
+
+	.app-header {
+		padding: var(--space-5) var(--space-8);
+	}
+
+	.app-toolbar {
+		padding: var(--space-4) var(--space-8);
+
+		& .toolbar-fieldset--diagrams .toolbar-hint {
+			display: none;
+		}
+	}
+}
+
+@media (max-width: 768px) {
+	.app-header {
+		gap: var(--space-4);
+
+		& .current-file-info {
+			flex: 1 1 100%;
+		}
+
+		& .header-controls {
+			width: 100%;
+			justify-content: flex-start;
+		}
+	}
+
+	.app-toolbar .toolbar-actions .toolbar-fieldset {
+		flex: 1 1 calc(50% - var(--space-2));
+
+		&:first-child,
+		&.toolbar-fieldset--diagrams {
+			flex: 1 1 100%;
+		}
+	}
+
+	.diagram-wrapper {
+		padding: var(--space-4);
+
+		& .diagram-toolbar {
+			& .controls-title {
+				display: none;
+			}
+
+			& input[type="range"] {
+				width: var(--space-46);
+			}
+		}
+
+		& .diagram-viewport {
+			padding: var(--space-5);
+		}
+	}
+}
+
+@media (max-width: 640px) {
+	.top-chrome {
+		top: var(--space-3);
+		width: calc(100% - var(--doc-gutter-sm));
+		margin-top: var(--space-4);
+	}
+
+	.app-header,
+	.app-toolbar {
+		padding: var(--space-5) var(--space-6);
+	}
+
+	.app-toolbar .toolbar-actions .toolbar-fieldset {
+		flex: 1 1 100%;
+	}
+
+	.app-toolbar .toolbar-hint {
+		display: none;
+	}
+
+	.doc-container {
+		width: calc(100% - var(--doc-gutter-sm));
+		padding: var(--space-10) var(--space-8) var(--space-24);
+		margin: var(--space-6) auto var(--space-34);
+	}
+
+	.floating-panel,
+	.floating-panel.floating-panel--left {
+		top: auto;
+		bottom: 92px;
+		left: var(--space-4);
+		right: var(--space-4);
+		width: calc(100vw - var(--space-8));
+		max-height: calc(100vh - 170px);
+		border-radius: var(--radius-lg);
+		transform: translateY(20px);
+
+		&.open {
+			transform: translateY(0);
+		}
+	}
+
+	.mobile-bottom-dock {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		transform: none;
+		z-index: calc(var(--z-panel) + 2);
+		width: 100%;
+		height: 64px;
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		align-items: center;
+		overflow: visible;
+	}
+
+	.mobile-dock-notch-bg {
+		display: block;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		z-index: 1;
+		filter: drop-shadow(0 -4px 14px rgba(0, 0, 0, 0.14));
+
+		& .mobile-dock-notch-path {
+			fill: var(--bg-primary);
+			stroke: var(--border-color);
+			stroke-width: 1;
+		}
+	}
+
+	.mobile-dock-orb {
+		display: block;
+		position: absolute;
+		top: -24px;
+		left: 50%;
+		width: 50px;
+		height: 50px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 65%, #000));
+		box-shadow:
+			0 8px 20px color-mix(in srgb, var(--accent-color) 45%, transparent),
+			inset 0 1px 2px rgba(255, 255, 255, 0.35);
+		pointer-events: none;
+		z-index: 2;
+		opacity: 0;
+		transition: opacity 0.2s ease;
+	}
+
+	.mobile-bottom-dock.has-active-orb .mobile-dock-orb {
+		opacity: 1;
+	}
+
+	.side-rail,
+	.side-rail.side-rail--left {
+		position: static;
+		transform: none;
+		display: contents;
+
+		& .side-rail-btn {
+			position: relative;
+			z-index: 3;
+			width: 100%;
+			height: 100%;
+			padding: 0;
+			border-radius: 0;
+			background: transparent;
+			backdrop-filter: none;
+			-webkit-backdrop-filter: none;
+			border: none;
+			box-shadow: none;
+
+			& .side-rail-label {
+				display: none;
+			}
+
+			& .side-rail-icon {
+				width: 21px;
+				height: 21px;
+			}
+
+			&.active {
+				background: transparent;
+				border-color: transparent;
+				box-shadow: none;
+
+				& .side-rail-icon {
+					transform: translateY(-31px) scale(1.12);
+					filter: brightness(0) invert(1);
+					opacity: 1;
+				}
+			}
+
+			&:hover:not(.active) {
+				background: transparent;
+				transform: none;
+
+				& .side-rail-icon {
+					transform: translateY(-2px) scale(1.06);
+					opacity: 1;
+				}
+			}
+
+			&:active {
+				transform: scale(0.94);
+			}
+		}
+	}
+
+	.btn-scroll-top {
+		right: var(--space-6);
+		bottom: 84px;
+		z-index: var(--z-rail);
+		width: var(--btn-scroll-top-size-sm);
+		height: var(--btn-scroll-top-size-sm);
+	}
+}
+
+@keyframes dock-float-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 16px) scale(0.94);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0) scale(1);
+	}
+}
+
+@media (hover: none) {
+	.diagram-wrapper .diagram-corner-actions {
+		opacity: 0.9;
+	}
+}
