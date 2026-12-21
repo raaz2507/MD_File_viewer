@@ -1,10 +1,10 @@
 {
-    "updatedAt":  "2026-12-17T21:05:30.5558420Z",
-    "packages":  {
-                     "marked":  "18.4.2",
-                     "mermaid":  "13.0.0",
-                     "@highlightjs/cdn-assets":  "11.13.0",
-                     "katex":  "0.19.1",
-                     "roughjs":  "4.6.6"
-                 }
+  "updatedAt": "2026-12-21T09:57:38.5838046Z",
+  "packages": {
+    "roughjs": "4.6.6",
+    "katex": "0.19.1",
+    "marked": "18.4.2",
+    "@highlightjs/cdn-assets": "11.13.0",
+    "mermaid": "13.0.0"
+  }
 }
