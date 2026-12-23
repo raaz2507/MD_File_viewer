@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-font-size="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <title>Universal Markdown & Diagram Reader</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script>
+        (function () {
+            try {
+                var root = document.documentElement;
+                var theme = localStorage.getItem("mdviewer_theme");
+                if (theme) root.setAttribute("data-theme", theme);
+                var font = localStorage.getItem("mdviewer_font_family");
+                if (font) root.setAttribute("data-font-family", font);
+                var look = localStorage.getItem("mdv_mermaid_style") || localStorage.getItem("mdv_mermaid_look");
+                if (look) root.setAttribute("data-mermaid-style", look);
+                var pct = Number(localStorage.getItem("mdviewer_font_size_pct"));
+                if (pct >= 75 && pct <= 150) {
+                    root.style.setProperty("--doc-font-size", ((16 * pct) / 100).toFixed(2) + "px");
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="css/viewer.css">
+    <link rel="stylesheet" href="lib/katex/katex.min.css">
+    <script defer src="lib/marked/marked.min.js"></script>
+    <script defer src="lib/emoji/marked-emoji.min.js"></script>
+    <script defer src="lib/emoji/gemoji-map.js"></script>
+    <script defer src="lib/mermaid/mermaid.min.js"></script>
+    <script defer src="lib/roughjs/rough.js"></script>
+    <script defer src="lib/katex/katex.min.js"></script>
+    <script defer src="lib/katex/contrib/auto-render.min.js"></script>
+    <script defer src="lib/highlightjs/highlight.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Floating Panel Backdrop -->
+        <div class="floating-panel-backdrop" id="panel-backdrop"></div>
+
+        <!-- Floating Files Panel -->
+        <aside class="floating-panel floating-panel--left" id="sidebar" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Files &amp; Workspace</h2>
+                    <p>Open or switch documents</p>
+                </div>
+                <button id="btn-collapse-sidebar" title="Close Files Panel (Ctrl+B / Esc)">✕</button>
+            </div>
+
+            <div class="universal-picker-box">
+                <input type="file" id="universal-file-input" accept=".md,.markdown,.txt" multiple style="display: none;">
+                <input type="file" id="universal-folder-input" webkitdirectory directory style="display: none;">
+                <div class="picker-btn-group">
+                    <button id="btn-open-external-file" class="btn-picker" title="Open single or multiple MD files">📄 Files</button>
+                    <button id="btn-open-external-folder" class="btn-picker" title="Open entire folder of MD files">📂 Folder</button>
+                </div>
+            </div>
+
+            <nav class="nav-list" id="nav-list">
+                <div class="nav-category">Workspace</div>
+                <div class="nav-empty-hint">
+                    Click <b>📄 Files</b> or <b>📂 Folder</b> above, or drag &amp; drop any <code>.md</code> files anywhere.
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span>Universal MD Viewer v2.0</span>
+            </div>
+        </aside>
+
+        <!-- Floating Index (TOC) Panel -->
+        <aside class="floating-panel floating-panel--left" id="outline-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Document Index</h2>
+                    <p>Jump to section</p>
+                </div>
+                <button id="btn-collapse-outline" title="Close Index Panel (Esc)">✕</button>
+            </div>
+
+            <nav class="nav-list" id="toc-list">
+                <div class="nav-empty-hint">Open a Markdown document to view its Index.</div>
+            </nav>
+        </aside>
+
+        <!-- Floating Print Control Panel (Right) -->
+        <aside class="floating-panel print-control-panel" id="print-control-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Print &amp; PDF</h2>
+                    <p>A4 layout &amp; export</p>
+                </div>
+                <button id="btn-print-close" type="button" title="Close Print Panel (Esc)">✕</button>
+            </div>
+            <div class="nav-list print-panel-body">
+                <div class="print-panel-group">
+                    <label for="print-orientation">Orientation:</label>
+                    <select id="print-orientation">
+                        <option value="portrait" selected>Portrait (210×297mm)</option>
+                        <option value="landscape">Landscape (297×210mm)</option>
+                    </select>
+                </div>
+
+                <div class="print-panel-group">
+                    <label for="print-margin">Margin:</label>
+                    <select id="print-margin">
+                        <option value="15mm" selected>Normal (15mm)</option>
+                        <option value="8mm">Narrow (8mm)</option>
+                        <option value="22mm">Wide (22mm)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <input type="number" id="print-margin-custom" min="0" max="40" value="15" hidden title="Custom margin in mm">
+                </div>
+
+                <div class="print-panel-group">
+                    <label for="print-color-mode">Color:</label>
+                    <select id="print-color-mode">
+                        <option value="color" selected>Color</option>
+                        <option value="bw">B&amp;W (Grayscale)</option>
+                    </select>
+                </div>
+
+                <div class="print-panel-group">
+                    <label class="print-checkbox-label">
+                        <input type="checkbox" id="print-page-numbers"> Page Numbers
+                    </label>
+                </div>
+
+                <div class="print-panel-actions">
+                    <button id="btn-print-execute" class="btn-primary" type="button">🖨️ Print / Save PDF</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Floating Danger Zone Panel (Right) -->
+        <aside class="floating-panel danger-panel" id="danger-panel" aria-hidden="true">
+            <div class="sidebar-header danger-panel-header">
+                <div class="header-title">
+                    <h2>⚠️ Danger Zone</h2>
+                    <p>Clean cached setups &amp; localStorage</p>
+                </div>
+                <button id="btn-danger-close" title="Close Danger Panel (Esc)">✕</button>
+            </div>
+            <div class="danger-panel-body">
+                <div class="danger-storage-summary" id="danger-storage-summary">Checking localStorage...</div>
+
+                <div class="danger-card">
+                    <div class="danger-card-info">
+                        <strong>🧹 Current Document Setup</strong>
+                        <p>Clears only the open document's per-diagram styles, resized widths, and moved node layouts.</p>
+                    </div>
+                    <button id="btn-danger-clear-doc" class="btn-danger-outline" type="button">Clear Current Doc</button>
+                </div>
+
+                <div class="danger-card">
+                    <div class="danger-card-info">
+                        <strong>📂 All Documents &amp; Folders Setup</strong>
+                        <p>Clears all saved workspace folders/files, scroll positions, diagram layouts, overrides, sizes, and print/rotate prefs.</p>
+                    </div>
+                    <button id="btn-danger-clear-all-docs" class="btn-danger-outline" type="button">Clear All Docs &amp; Folders</button>
+                </div>
+
+                <div class="danger-card">
+                    <div class="danger-card-info">
+                        <strong>🎨 Global Preferences</strong>
+                        <p>Resets global diagram style/settings, theme, font family, scale, and code block settings to defaults.</p>
+                    </div>
+                    <button id="btn-danger-reset-prefs" class="btn-danger-outline" type="button">Reset Global Prefs</button>
+                </div>
+
+                <div class="danger-card danger-card--critical">
+                    <div class="danger-card-info">
+                        <strong>☢️ Factory Reset (Full Wipe)</strong>
+                        <p>Wipes 100% of app data from localStorage and reloads a fresh session.</p>
+                    </div>
+                    <button id="btn-danger-factory-reset" class="btn-danger" type="button">Factory Reset App</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Side Rails (Desktop: Left & Right vertical rails; Mobile: Notched floating-orb SVG dock) -->
+        <div class="mobile-bottom-dock">
+            <svg class="mobile-dock-notch-bg" aria-hidden="true">
+                <path class="mobile-dock-notch-path" d=""></path>
+            </svg>
+            <div class="mobile-dock-orb" aria-hidden="true"></div>
+            <!-- Left-Side Vertical Rail Buttons (Desktop: Left; Mobile: 1st-3rd) -->
+            <div class="side-rail side-rail--left" aria-label="Workspace, Index and Editor">
+                <button id="btn-expand-sidebar" class="side-rail-btn" title="Open Files &amp; Workspace (Ctrl+B)">
+                    <img class="side-rail-icon" src="assets/icons/files.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Files</span>
+                </button>
+                <button id="btn-toggle-outline" class="side-rail-btn" title="Open Document Index">
+                    <img class="side-rail-icon" src="assets/icons/index.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Index</span>
+                </button>
+                <button id="btn-toggle-editor" class="side-rail-btn" title="Open Live Markdown Editor (Ctrl+E)">
+                    <svg class="side-rail-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span class="side-rail-label">Editor</span>
+                </button>
+            </div>
+            <!-- Right-Side Vertical Rail Buttons (Desktop: Right; Mobile: 4th-6th) -->
+            <div class="side-rail" aria-label="Diagram Status, Controls and Print">
+                <button id="btn-toggle-status" class="side-rail-btn" title="Open Diagram Status List">
+                    <img class="side-rail-icon" src="assets/icons/status.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Status</span>
+                </button>
+                <button id="btn-toggle-controls" class="side-rail-btn" title="Toggle Controls Panel">
+                    <img class="side-rail-icon" src="assets/icons/controls.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Controls</span>
+                </button>
+                <button id="btn-toggle-print" class="side-rail-btn" title="Open Print &amp; PDF Setup">
+                    <img class="side-rail-icon" src="assets/icons/print.svg" alt="" width="20" height="20">
+                    <span class="side-rail-label">Print</span>
+                </button>
+                <button id="btn-toggle-danger" class="side-rail-btn side-rail-btn--danger" title="Danger Zone: Clear Storage &amp; Reset">
+                    <svg class="side-rail-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                    <span class="side-rail-label">Danger</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Controls Panel (Right) -->
+        <aside class="floating-panel" id="controls-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Controls</h2>
+                    <p>Typography, Code &amp; Page</p>
+                </div>
+                <button id="btn-collapse-controls" title="Close Controls Panel (Esc)">✕</button>
+            </div>
+            <div class="nav-list app-toolbar">
+                <div class="toolbar-actions">
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--text" role="region" aria-labelledby="legend-text">
+                        <legend id="legend-text">Text</legend>
+                        <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
+                            <button id="btn-font-size-toggle" type="button" title="Adjust Font Size">🔤 <span id="font-size-label">100%</span> ▾</button>
+                            <div class="font-size-dropdown" id="font-size-dropdown" aria-hidden="true">
+                                <div class="font-size-dropdown-header">
+                                    <span>Font Scale</span>
+                                    <button id="btn-font-reset" type="button" title="Reset font size to 100%">100%</button>
+                                </div>
+                                <input type="range" id="font-size-slider" min="75" max="150" step="5" value="100" title="Font Size Scale">
+                            </div>
+                        </div>
+
+                        <select id="select-font-family" title="Font Family" aria-label="Font Family"></select>
+
+                        <div class="align-btn-group" id="text-align-group" role="group" aria-label="Text Alignment">
+                            <button type="button" class="align-btn" data-align="left" title="Align Left" aria-pressed="true">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h8v1.5H2zm0 3.5h12v1.5H2zm0 3.5h8V15H2z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="center" title="Align Center" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm2 3.5h8v1.5H4zm-2 3.5h12v1.5H2zm2 3.5h8V15H4z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="right" title="Align Right" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm4 3.5h8v1.5H6zm-4 3.5h12v1.5H2zm4 3.5h8V15H6z"/></svg>
+                            </button>
+                            <button type="button" class="align-btn" data-align="justify" title="Justify" aria-pressed="false">
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12V15H2z"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="view-mode-slider color-mode-slider" id="color-mode-slider" data-color-mode="color" role="radiogroup" aria-label="Document Color Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-color-mode="color" role="radio" aria-checked="true" title="Full Color View">🌈 Color</button>
+                            <button type="button" class="view-mode-btn" data-color-mode="bw" role="radio" aria-checked="false" title="Black &amp; White View">⬛ B&amp;W</button>
+                        </div>
+
+                        <button id="btn-soft-breaks" class="mdv-switch-btn" type="button" title="Treat single Enter line breaks as &lt;br&gt; (marked.breaks)" aria-pressed="false"><span>↵ Soft Breaks</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--code" role="region" aria-labelledby="legend-code">
+                        <legend id="legend-code">Code</legend>
+                        <select id="select-code-theme" title="Code Syntax Theme" aria-label="Code Syntax Theme"></select>
+                        <select id="select-code-bg" title="Code Block Background" aria-label="Code Block Background"></select>
+                        <div class="view-mode-slider tab-size-slider" id="tab-size-slider" data-tab-size="4" role="radiogroup" aria-label="Code Tab Size">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-tab-size="2" role="radio" aria-checked="false" title="2-Space Tabs">Tab: 2</button>
+                            <button type="button" class="view-mode-btn" data-tab-size="4" role="radio" aria-checked="true" title="4-Space Tabs">Tab: 4</button>
+                        </div>
+                        <button id="btn-code-line-numbers" class="mdv-switch-btn active" type="button" title="Show / Hide Line Numbers in Code Blocks" aria-pressed="true"><span>🔢 Line Numbers</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--doc" role="region" aria-labelledby="legend-doc">
+                        <legend id="legend-doc">Document</legend>
+                        <div class="layout-action-row" role="group" aria-label="Layout Import and Export">
+                            <span class="layout-sub-label">Layout</span>
+                            <button id="btn-export-doc-layout" class="btn-icon-round" type="button" title="Export Diagram Layouts (.json)" aria-label="Export Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/download.svg" alt="" width="15" height="15">
+                            </button>
+                            <button id="btn-import-doc-layout" class="btn-icon-round" type="button" title="Import Diagram Layouts (.json)" aria-label="Import Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/upload.svg" alt="" width="15" height="15">
+                            </button>
+                        </div>
+                        <div class="view-mode-slider layout-mode-slider" id="layout-mode-slider" role="radiogroup" aria-label="Diagram Layout Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-layout-mode="default" role="radio" aria-checked="false" title="Use Default Mermaid Layout">Default</button>
+                            <button type="button" class="view-mode-btn" data-layout-mode="custom" role="radio" aria-checked="true" title="Use Custom / Loaded Layout">Custom</button>
+                        </div>
+                        <input type="file" id="input-import-doc-layout" accept=".json" hidden>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--diagrams" role="region" aria-labelledby="legend-diagrams">
+                        <legend id="legend-diagrams">Diagrams</legend>
+                        <div class="diagram-global-actions">
+                            <button id="btn-fit-all" title="Fit all diagrams to screen">📐 Fit All</button>
+                            <button id="btn-mermaid-uniform-all" type="button" title="Reset all custom diagram settings to match global" disabled>↺ Uniform All</button>
+                        </div>
+                        <div class="diagram-style-group" id="diagram-style-group" role="group" aria-label="Diagram Style">
+                            <button type="button" class="style-btn" data-style="auto" title="Auto (Matches App Theme)" aria-pressed="true">Auto</button>
+                            <button type="button" class="style-btn" data-style="pastel" title="Gemini-Style Soft Pastel" aria-pressed="false">🎨 Pastel</button>
+                            <button type="button" class="style-btn" data-style="neo" title="Mermaid Neo Style" aria-pressed="false">Neo</button>
+                            <button type="button" class="style-btn" data-style="redux" title="Mermaid Redux Style" aria-pressed="false">Redux</button>
+                            <button type="button" class="style-btn" data-style="redux-color" title="Mermaid Redux Color Style" aria-pressed="false">Color</button>
+                            <button type="button" class="style-btn" data-style="classic" title="Mermaid Classic Style" aria-pressed="false">Classic</button>
+                            <button type="button" class="style-btn" data-style="forest" title="Mermaid Forest Theme" aria-pressed="false">Forest</button>
+                            <button type="button" class="style-btn" data-style="neutral" title="Mermaid Neutral (Print) Theme" aria-pressed="false">Neutral</button>
+                            <button type="button" class="style-btn" data-style="sketch" title="Hand-Drawn Sketch Look" aria-pressed="false">✏️ Sketch</button>
+                        </div>
+
+                        <div class="diagram-ctrl-grid">
+                            <label class="diagram-ctrl-row">
+                                <span>Curve</span>
+                                <select id="select-mermaid-curve" aria-label="Flowchart Curve">
+                                    <option value="basis">Basis (Smooth)</option>
+                                    <option value="linear">Linear (Sharp)</option>
+                                    <option value="stepBefore">Step Before</option>
+                                    <option value="stepAfter">Step After</option>
+                                    <option value="monotoneX">Monotone</option>
+                                </select>
+                            </label>
+                            <label class="diagram-ctrl-row">
+                                <span>Direction</span>
+                                <select id="select-mermaid-dir" aria-label="Flowchart Direction">
+                                    <option value="auto">Auto (Code)</option>
+                                    <option value="TD">TD ⬇</option>
+                                    <option value="LR">LR ➡</option>
+                                    <option value="BT">BT ⬆</option>
+                                    <option value="RL">RL ⬅</option>
+                                </select>
+                            </label>
+                            <label class="diagram-ctrl-row">
+                                <span>Spacing</span>
+                                <select id="select-mermaid-spacing" aria-label="Diagram Spacing">
+                                    <option value="compact">Compact</option>
+                                    <option value="normal" selected>Normal</option>
+                                    <option value="spacious">Spacious</option>
+                                </select>
+                            </label>
+                            <div class="diagram-ctrl-row">
+                                <span>Font</span>
+                                <div class="diagram-font-combobox" id="global-mermaid-font-combobox">
+                                    <input type="text" class="diagram-font-input" inputmode="numeric" value="14px" aria-label="Diagram Font Size" placeholder="14px">
+                                    <button type="button" class="diagram-font-chevron" aria-label="Choose Font Size" aria-expanded="false">▾</button>
+                                    <ul class="diagram-font-menu" role="listbox" hidden>
+                                        <li role="option" data-value="10">10px</li>
+                                        <li role="option" data-value="12">12px</li>
+                                        <li role="option" data-value="14">14px</li>
+                                        <li role="option" data-value="16">16px</li>
+                                        <li role="option" data-value="18">18px</li>
+                                        <li role="option" data-value="20">20px</li>
+                                        <li role="option" data-value="24">24px</li>
+                                        <li role="option" data-value="28">28px</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <label class="diagram-ctrl-row">
+                                <span>Roughness</span>
+                                <select id="select-mermaid-roughness" aria-label="Sketch Roughness">
+                                    <option value="0.7">Subtle</option>
+                                    <option value="1.5" selected>Normal</option>
+                                    <option value="2.6">Wild</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="diagram-toggle-row">
+                            <button id="btn-mermaid-seq-nums" class="mdv-switch-btn" type="button" title="Toggle Sequence Step Numbers" aria-pressed="false"><span>#️⃣ Seq Nums</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                            <button id="btn-mermaid-mirror" class="mdv-switch-btn active" type="button" title="Toggle Sequence Bottom Actors" aria-pressed="true"><span>👥 Bottom Actors</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                            <button id="btn-mermaid-sync-font" class="mdv-switch-btn active" type="button" title="Sync Diagram Font with Document" aria-pressed="true"><span>🔤 Sync Font</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                            <button id="btn-mermaid-html-labels" class="mdv-switch-btn active" type="button" title="Use Rich HTML Labels" aria-pressed="true"><span>🏷️ HTML Labels</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--page" role="region" aria-labelledby="legend-page">
+                        <legend id="legend-page">Page &amp; Export</legend>
+                        <div class="view-mode-slider" id="view-mode-slider" role="radiogroup" aria-label="Page View Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-mode="web" role="radio" aria-checked="true" title="Continuous Web View">Web</button>
+                            <button type="button" class="view-mode-btn" data-mode="a4" role="radio" aria-checked="false" title="A4 Sheet View">A4</button>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Floating Diagram Status Panel (Right) -->
+        <aside class="floating-panel" id="diagram-status-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Diagram Status</h2>
+                    <p>Readability &amp; Rotation Check</p>
+                </div>
+                <button id="btn-collapse-status" title="Close Status Panel (Esc)">✕</button>
+            </div>
+            <div class="diagram-status-summary" id="diagram-status-summary"></div>
+            <div class="nav-list diagram-status-body">
+                <ol class="diagram-status-ol" id="diagram-status-list"></ol>
+            </div>
+        </aside>
+
+        <!-- Floating Editor Controls Panel (Left) -->
+        <aside class="floating-panel floating-panel--left floating-panel--editor" id="editor-panel" aria-hidden="true">
+            <div class="sidebar-header">
+                <div class="header-title">
+                    <h2>Editor Controls</h2>
+                    <p>Format, Insert &amp; Replace</p>
+                </div>
+                <button id="btn-collapse-editor" type="button" title="Close Editor Controls (Esc)">✕</button>
+            </div>
+            <div class="nav-list app-toolbar">
+                <div class="toolbar-actions">
+                    <fieldset class="toolbar-fieldset" role="region" aria-labelledby="legend-ed-doc">
+                        <legend id="legend-ed-doc">Document</legend>
+                        <button id="btn-editor-new" type="button" title="Create New Markdown Document">📄 New File</button>
+                        <button id="btn-editor-undo" type="button" title="Undo (Ctrl+Z)">↩️ Undo</button>
+                        <button id="btn-editor-redo" type="button" title="Redo (Ctrl+Y)">↪️ Redo</button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset" role="region" aria-labelledby="legend-ed-fmt" id="editor-format-toolbar">
+                        <legend id="legend-ed-fmt">Format</legend>
+                        <button type="button" data-md-action="bold" title="Bold (**text**)"><b>B</b></button>
+                        <button type="button" data-md-action="italic" title="Italic (*text*)"><i>I</i></button>
+                        <button type="button" data-md-action="h1" title="Heading 1">H1</button>
+                        <button type="button" data-md-action="h2" title="Heading 2">H2</button>
+                        <button type="button" data-md-action="h3" title="Heading 3">H3</button>
+                        <button type="button" data-md-action="code" title="Inline Code">`Code`</button>
+                        <button type="button" data-md-action="codeblock" title="Code Block">```Block</button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset" role="region" aria-labelledby="legend-ed-ins" id="editor-insert-toolbar">
+                        <legend id="legend-ed-ins">Insert Block</legend>
+                        <button type="button" data-md-action="link" title="Link">🔗 Link</button>
+                        <button type="button" data-md-action="image" title="Image">🖼️ Image</button>
+                        <button type="button" data-md-action="task" title="Checklist Item">☑️ Task</button>
+                        <button type="button" data-md-action="table" title="Insert Table">📊 Table</button>
+                        <button type="button" data-md-action="callout" title="Insert Callout">💡 Callout</button>
+                        <button type="button" data-md-action="mermaid" title="Insert Mermaid Diagram">📈 Mermaid</button>
+                        <button type="button" data-md-action="math" title="Insert Math Block">∑ Math</button>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset toolbar-fieldset--replace" role="region" aria-labelledby="legend-ed-rep">
+                        <legend id="legend-ed-rep">Find &amp; Replace</legend>
+                        <input id="editor-find-input" type="text" placeholder="Find text..." aria-label="Find text to replace">
+                        <input id="editor-replace-input" type="text" placeholder="Replace with..." aria-label="Replacement text">
+                        <div class="editor-replace-actions">
+                            <button id="btn-editor-replace" type="button" title="Replace Next">Replace</button>
+                            <button id="btn-editor-replace-all" type="button" title="Replace All">Replace All</button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="toolbar-fieldset" role="region" aria-labelledby="legend-ed-opt">
+                        <legend id="legend-ed-opt">Options</legend>
+                        <button id="btn-editor-sync-scroll" type="button" class="mdv-switch-btn active" aria-pressed="true" title="Sync Editor &amp; Preview Scroll"><span>🔄 Sync Scroll</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <button id="btn-editor-wrap" type="button" class="mdv-switch-btn active" aria-pressed="true" title="Toggle Word Wrap"><span>↩ Word Wrap</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                    </fieldset>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content" id="main-content" data-workspace-mode="view">
+            <!-- Contained Header + Quick Toolbar (pinned at top across View / Split / Edit) -->
+            <div class="top-chrome">
+                <!-- Part 1: Header (File Info + Mode Slider + Theme) -->
+                <header class="app-header">
+                    <div class="current-file-info">
+                        <span id="current-file-icon">📄</span>
+                        <h1 id="current-file-title">README.md</h1>
+                        <button id="btn-mobile-chrome-toggle" class="btn-mobile-chrome-toggle" type="button" aria-expanded="false" aria-controls="quick-toolbar" title="Show or hide controls">▾</button>
+                    </div>
+
+                    <div class="header-controls">
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--header-mode" role="region" aria-labelledby="legend-header-mode">
+                            <legend id="legend-header-mode">Mode</legend>
+                            <div class="view-mode-slider view-mode-slider--3way" id="workspace-mode-slider" data-workspace-mode="view" role="radiogroup" aria-label="Workspace Mode">
+                                <span class="view-mode-thumb" aria-hidden="true"></span>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="view" role="radio" aria-checked="true" title="Reader View">View</button>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="split" role="radio" aria-checked="false" title="Side-by-Side Split Editor &amp; Preview">Split</button>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="edit" role="radio" aria-checked="false" title="Full Markdown Editor">Edit</button>
+                            </div>
+                        </fieldset>
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--header-theme" role="region" aria-labelledby="legend-header-theme">
+                            <legend id="legend-header-theme" aria-label="Theme">🎨</legend>
+                            <div class="theme-slider" id="theme-slider" role="radiogroup" aria-label="Theme"></div>
+                        </fieldset>
+                    </div>
+                </header>
+
+                <!-- Quick Toolbar (Document Actions, Find & Reading Stats) -->
+                <div class="quick-toolbar" id="quick-toolbar" role="region" aria-label="Quick Toolbar">
+                    <div class="quick-toolbar-left">
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--header-doc" role="region" aria-labelledby="legend-header-doc">
+                            <legend id="legend-header-doc">Document</legend>
+                            <button id="btn-save-doc" type="button" title="Save changes to Markdown file (Ctrl+S)" disabled>💾 Save</button>
+                            <button id="btn-reload" type="button" title="Reload current document">🔄 Reload</button>
+                            <button id="btn-clear-doc" type="button" title="Close current document &amp; clear saved state">🗑️ Clear</button>
+                        </fieldset>
+
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--quick-find" role="region" aria-labelledby="legend-quick-find">
+                            <legend id="legend-quick-find">Find</legend>
+                            <input id="quick-search-input" type="search" placeholder="Find in doc (Ctrl+F)..." aria-label="Find in document">
+                            <span id="quick-search-count" class="quick-search-count" aria-live="polite">0/0</span>
+                            <button id="btn-search-prev" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
+                            <button id="btn-search-next" type="button" title="Next match (Enter)" aria-label="Next match">↓</button>
+                            <button id="btn-search-case" type="button" title="Match Case" aria-pressed="false">Aa</button>
+                            <button id="btn-search-clear" type="button" title="Clear Search" aria-label="Clear Search">✕</button>
+                        </fieldset>
+                    </div>
+
+                    <div class="doc-stats-pill" id="doc-stats-pill" title="Document Statistics">
+                        <span>📝 0 words</span>
+                        <span>·</span>
+                        <span>⏱ 0 min</span>
+                        <span>·</span>
+                        <span>0 lines</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Scroll Progress Border -->
+                <div class="scroll-progress-track" aria-hidden="true">
+                    <div class="scroll-progress-fill" id="scroll-progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- Workspace Split Body (Editor Pane + Preview Scroll Area) -->
+            <div class="workspace-split-body" id="workspace-split-body">
+                <section class="split-editor-pane" id="split-editor-pane" aria-label="Markdown Source Editor">
+                    <textarea id="live-editor-textarea" spellcheck="false" placeholder="Start writing Markdown here..."></textarea>
+                </section>
+
+                <div class="doc-scroll-area" id="doc-scroll-area">
+                    <div id="doc-container" class="doc-container">
+                        <div class="loading-spinner">Loading document...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Back to Top Circular Progress Button -->
+            <button id="btn-scroll-top" class="btn-scroll-top" title="Scroll back to top" aria-label="Scroll back to top" style="--scroll-pct: 0%;">
+                <span class="scroll-top-inner">
+                    <span class="scroll-top-arrow">⬆</span>
+                    <span class="scroll-top-pct" id="scroll-top-pct">0%</span>
+                </span>
+            </button>
+
+        </main>
+    </div>
+</body>
+</html>

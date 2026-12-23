@@ -1,0 +1,108 @@
+/* Quick Toolbar, Save State, Find Bar, Reading Stats Pill, and Mermaid v13 Controls Grid */
+
+#btn-save-doc {
+	transition: opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+
+	&:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	&.has-unsaved {
+		background: var(--accent-color);
+		border-color: var(--accent-color);
+		color: var(--color-white);
+		font-weight: var(--fw-semibold);
+	}
+}
+
+.quick-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4) var(--space-6);
+	padding: var(--space-4) var(--space-10);
+	border-bottom: var(--border-default);
+	background: transparent;
+}
+
+.quick-toolbar-left {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-4);
+}
+
+.quick-toolbar .toolbar-fieldset {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+	margin: var(--space-0);
+	padding: var(--space-1) var(--space-3) var(--space-2);
+	border: var(--border-default);
+	border-radius: var(--radius-sm);
+	background: var(--bg-secondary);
+
+	& legend {
+		padding: var(--space-0) var(--space-2);
+		font-size: var(--fs-2xs);
+		font-weight: var(--fw-semibold);
+		color: var(--text-secondary);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		line-height: 1;
+	}
+
+	& button {
+		padding: var(--space-1) var(--space-3);
+		font-size: var(--fs-sm);
+	}
+}
+
+.toolbar-fieldset--quick-find {
+	& #quick-search-input {
+		width: 170px;
+		padding: 3px 8px;
+		font-size: var(--fs-sm);
+		color: var(--text-primary);
+		background: var(--btn-surface);
+		border: var(--border-default);
+		border-radius: var(--radius-xs, 4px);
+		outline: none;
+
+		&:focus {
+			border-color: var(--accent-color);
+		}
+	}
+
+	& .quick-search-count {
+		min-width: 34px;
+		text-align: center;
+		font-size: var(--fs-xs);
+		color: var(--text-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	& #btn-search-case.active {
+		background: var(--accent-color);
+		border-color: var(--accent-color);
+		color: var(--color-white);
+	}
+}
+
+.doc-stats-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-2) var(--space-5);
+	border-radius: var(--radius-pill, 999px);
+	border: var(--border-default);
+	background: var(--btn-surface);
+	color: var(--text-secondary);
+	font-size: var(--fs-xs);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+

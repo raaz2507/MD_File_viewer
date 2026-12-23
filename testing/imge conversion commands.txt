@@ -1,0 +1,29 @@
+
+#=============================================
+png to jpg/jpeg
+
+Best Near-Lossless Quality (Recommended)
+ffmpeg -i "input.png" -q:v 2 -pix_fmt yuvj444p "output.jpg"
+
+Bonus Tip (Agar PNG mein Transparency hai):
+
+JPG transparent background ko support nahi karta (कई बार वह उसे काला कर देता है)। Agar tumhari PNG transparent hai, toh use pehle white background par flatten karke JPG banana best rehta hai:
+
+ffmpeg -i "icon.png" -filter_complex "color=white:s=1024x1024[bg];[bg][0:v]overlay=shortest=1" -q:v 2 -pix_fmt yuvj444p "icon.jpg"
+
+
+#============================================
+png to ico
+
+ffmpeg -i "icon.png" -c:v png -vf "scale=256:256:force_original_aspect_ratio=decrease:flags=lanczos,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=0x00000000" "icon.ico"
+
+#============================================
+
+PNG to WebP
+1. Best True Lossless Command (Recommended)
+ffmpeg -i "input.png" -c:v libwebp -lossless 1 -q:v 100 "output.webp"
+
+
+2. Maximum Compression Lossless (Same Quality, Chhoti File Size)
+
+ffmpeg -i "input.png" -c:v libwebp -lossless 1 -compression_level 6 -q:v 100 "output.webp"

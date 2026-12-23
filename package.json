@@ -1,0 +1,42 @@
+{
+	"name": "md_file_viewer",
+	"version": "1.0.0",
+	"description": "<div align=\"center\">",
+	"main": "sw.js",
+	"directories": {
+		"lib": "lib"
+	},
+	"scripts": {
+		"sync:vendors": "node Scripts/sync-vendors.mjs",
+		"prebuild": "npm run sync:vendors",
+		"build": "vite build",
+		"dev": "vite",
+		"preview": "vite preview"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/raaz2507/MD_File_viewer.git"
+	},
+	"keywords": [],
+	"type": "commonjs",
+	"bugs": {
+		"url": "https://github.com/raaz2507/MD_File_viewer/issues"
+	},
+	"homepage": "https://github.com/raaz2507/MD_File_viewer#readme",
+	"dependencies": {
+		"@capacitor/android": "^9.2.1",
+		"@capacitor/core": "^9.2.1",
+		"@highlightjs/cdn-assets": "11.13.0",
+		"katex": "0.19.1",
+		"marked": "18.4.4",
+		"mermaid": "13.0.0",
+		"roughjs": "4.6.6"
+	},
+	"devDependencies": {
+		"@capacitor/cli": "^9.2.1",
+		"vite": "^8.4.5"
+	},
+	"overrides": {
+		"plist": "5.0.1"
+	}
+}

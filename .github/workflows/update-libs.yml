@@ -17,9 +17,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Update ./lib/ with latest library builds
+      - name: Update ./app/lib/ with latest library builds
         shell: pwsh
-        run: ./update-libs.ps1
+        run: ./Scripts/update-libs.ps1
 
       - name: Create Pull Request if libraries changed
         uses: peter-evans/create-pull-request@v7
@@ -27,7 +27,7 @@ jobs:
           commit-message: "chore(lib): update local viewer libraries to latest"
           title: "chore(lib): update local viewer libraries"
           body: |
-            Automated weekly update of local frontend libraries in `./lib/` (`marked`, `mermaid`, `katex`, `@highlightjs/cdn-assets`, `roughjs`).
-            Please review `lib/versions.json` and test the viewer before merging.
+            Automated weekly update of local frontend libraries in `./app/lib/` (`marked`, `mermaid`, `katex`, `@highlightjs/cdn-assets`, `roughjs`).
+            Please review `app/lib/versions.json` and test the viewer before merging.
           branch: chore/update-local-libs
           delete-branch: true

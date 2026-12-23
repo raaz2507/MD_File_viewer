@@ -1,0 +1,10 @@
+{
+  "appId": "com.raaz.mdfileviewer",
+  "appName": "Markdown Reader",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

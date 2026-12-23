@@ -1,0 +1,281 @@
+﻿.doc-container {
+	& h1,
+	& h2,
+	& h3,
+	& h4 {
+		color: var(--heading-color);
+		margin: 1.4em var(--space-0) 0.6em;
+		line-height: var(--lh-snug);
+		scroll-margin-top: var(--scroll-margin-heading);
+	}
+
+	& p,
+	& ul,
+	& ol {
+		margin-bottom: 0.9em;
+	}
+
+	& p.doc-caption {
+		text-align: center;
+		color: var(--text-secondary);
+		font-size: var(--fs-md);
+		margin-top: var(--space-3);
+		margin-bottom: var(--space-8);
+	}
+
+	& ul,
+	& ol {
+		padding-left: 1.5em;
+	}
+
+	& blockquote {
+		border-left: var(--border-accent-width) solid var(--accent-color);
+		background: var(--bg-secondary);
+		padding: var(--space-5) var(--space-7);
+		margin: 1em var(--space-0);
+		border-radius: var(--radius-none) var(--radius-sm) var(--radius-sm) var(--radius-none);
+
+		& p:last-child {
+			margin-bottom: 0;
+		}
+
+		& blockquote {
+			margin: 0.6em var(--space-0) 0;
+			padding: var(--space-3) var(--space-6);
+		}
+
+		&.callout {
+			border-radius: var(--radius-sm);
+			border: var(--border-default);
+			border-left-width: var(--border-accent-width);
+			padding: var(--space-6) var(--space-8);
+
+			& .callout-title {
+				font-weight: var(--fw-bold);
+				font-size: var(--fs-base);
+				margin-bottom: var(--space-3);
+			}
+
+			&.callout-note { border-left-color: var(--color-note); }
+			&.callout-tip { border-left-color: var(--color-tip); }
+			&.callout-important { border-left-color: var(--color-important); }
+			&.callout-warning { border-left-color: var(--color-warning); }
+			&.callout-caution { border-left-color: var(--color-error); }
+		}
+	}
+
+	& code {
+		font-family: var(--font-mono);
+		background: var(--code-bg);
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-xs);
+		font-size: var(--fs-code-inline);
+	}
+
+	& .code-block-wrap {
+		position: relative;
+		margin: 1em var(--space-0);
+
+		& .code-corner-actions {
+			position: absolute;
+			top: var(--space-3);
+			right: var(--space-3);
+			z-index: 2;
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
+			opacity: 0.35;
+			transition: opacity var(--transition-fast);
+
+			& button {
+				padding: var(--space-1) var(--space-3);
+				font-size: var(--fs-xs);
+				line-height: 1.2;
+			}
+
+			& .code-lang-badge {
+				padding: 2px 7px;
+				font-size: 10px;
+				font-weight: var(--fw-bold);
+				letter-spacing: 0.05em;
+				border-radius: var(--radius-xs, 4px);
+				border: var(--border-default);
+				background: var(--btn-surface);
+				color: var(--text-secondary);
+				user-select: none;
+			}
+		}
+
+		&:hover .code-corner-actions,
+		&:focus-within .code-corner-actions {
+			opacity: 1;
+		}
+
+		& .code-control-panel {
+			position: absolute;
+			top: var(--space-10);
+			right: var(--space-3);
+			z-index: var(--z-dropdown);
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-3);
+			padding: var(--space-3) var(--space-5);
+			border-radius: var(--radius-md);
+			background: var(--glass-header);
+			backdrop-filter: blur(var(--blur-md));
+			-webkit-backdrop-filter: blur(var(--blur-md));
+			border: var(--border-default);
+			box-shadow: var(--shadow-dropdown);
+
+			&[hidden] {
+				display: none;
+			}
+
+			& .code-panel-title {
+				font-size: var(--fs-xs);
+				font-weight: var(--fw-bold);
+				color: var(--text-primary);
+			}
+
+			& select,
+			& button {
+				padding: var(--space-1) var(--space-4);
+				font-size: var(--fs-xs);
+			}
+
+			& .btn-code-wrap.active {
+				background: var(--selector-bg);
+				border-color: var(--selector-border);
+				font-weight: var(--fw-semibold);
+			}
+		}
+	}
+
+	& pre {
+		position: relative;
+		background: var(--code-block-bg, var(--color-code-surface));
+		color: var(--code-block-text, var(--color-code-text));
+		padding: var(--space-7) var(--space-8);
+		border-radius: var(--radius-md);
+		overflow-x: auto;
+		margin: var(--space-0);
+		border: 1px solid var(--code-block-border, var(--border-color));
+
+		&.code-wrapped,
+		&.code-wrapped code {
+			white-space: pre-wrap;
+			word-break: break-word;
+		}
+
+		& code {
+			background: transparent;
+			padding: var(--space-0);
+			color: inherit;
+		}
+	}
+
+	& .table-scroll-wrap {
+		width: 100%;
+		overflow-x: auto;
+		margin: 1.2em var(--space-0);
+		border-radius: var(--radius-sm);
+
+		& table {
+			margin: var(--space-0);
+		}
+	}
+
+	& table {
+		width: 100%;
+		border-collapse: collapse;
+		margin: 1.2em var(--space-0);
+		font-size: var(--fs-table);
+
+		& th,
+		& td {
+			border: var(--border-default);
+			padding: var(--space-4) var(--space-6);
+			text-align: left;
+		}
+
+		& th {
+			background: var(--bg-secondary);
+			color: var(--heading-color);
+		}
+	}
+}
+
+.welcome-card {
+	text-align: center;
+	padding: var(--space-20) var(--space-12);
+	background: var(--bg-card);
+	border-radius: var(--radius-lg);
+	border: var(--border-dashed-accent);
+	margin-top: var(--space-12);
+
+	& h2 {
+		margin-top: var(--space-0);
+		color: var(--text-primary);
+	}
+
+	& p {
+		color: var(--text-secondary);
+		margin: var(--space-6) var(--space-0) var(--space-10);
+	}
+}
+
+.btn-primary {
+	background: var(--accent-color);
+	color: var(--color-white);
+	border: none;
+	padding: var(--space-5) var(--space-11);
+	font-size: var(--fs-lg);
+	border-radius: var(--radius-md);
+	cursor: pointer;
+	font-weight: var(--fw-semibold);
+
+	&:hover {
+		background: var(--accent-hover);
+	}
+}
+
+.error-banner {
+	color: var(--color-error);
+	padding: var(--space-9);
+	border: var(--border-error);
+	border-radius: var(--radius-md);
+}
+
+/* Document-wide Text Alignment (preserves captions, code blocks & diagrams) */
+:root[data-text-align="center"] .doc-container :is(p:not(.doc-caption), li, blockquote, h1, h2, h3, h4) {
+	text-align: center;
+}
+
+:root[data-text-align="right"] .doc-container :is(p:not(.doc-caption), li, blockquote, h1, h2, h3, h4) {
+	text-align: right;
+}
+
+:root[data-text-align="justify"] .doc-container :is(p:not(.doc-caption), li, blockquote) {
+	text-align: justify;
+}
+
+.doc-container pre,
+.doc-container pre code {
+	text-align: left;
+}
+
+/* Live Document Color / B&W Toggle: ignore custom author colors without CSS filter */
+:root[data-color-mode="bw"] .doc-container {
+	color: var(--text-primary) !important;
+}
+
+:root[data-color-mode="bw"] .doc-container :is(h1, h2, h3, h4, p, li, strong, em, a, blockquote, td, th, code):not(.diagram-wrapper *):not(pre *) {
+	color: var(--text-primary) !important;
+	border-color: var(--border-color) !important;
+}
+
+:root[data-color-mode="bw"] .doc-container li::marker {
+	color: var(--text-primary) !important;
+}
+

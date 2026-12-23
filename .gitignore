@@ -1,7 +1,12 @@
 node_modules/
 dist/
+www/
 out/
 *.pdf
+*.keystore
+*.jks
+.env
+.env.local
 .DS_Store
 Thumbs.db
 
