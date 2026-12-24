@@ -144,6 +144,25 @@ export class MediaResizer {
 		handlesLayer.dataset.resizeBound = "true";
 
 		wrapper.addEventListener("pointerenter", syncBox);
+		wrapper.addEventListener("pointerdown", (e) => {
+			if (e.pointerType !== "touch" || wrapper.classList.contains("is-fullscreen")) return;
+			if (e.target.closest(".diagram-toolbar, .diagram-corner-actions, .media-resize-handle")) return;
+			document.querySelectorAll(".diagram-wrapper.is-resize-selected").forEach((other) => {
+				if (other !== wrapper) other.classList.remove("is-resize-selected");
+			});
+			wrapper.classList.add("is-resize-selected");
+			syncBox();
+		});
+		if (!document._mdvResizeOutsideBound) {
+			document._mdvResizeOutsideBound = true;
+			document.addEventListener("pointerdown", (e) => {
+				if (e.pointerType !== "touch") return;
+				if (e.target.closest(".diagram-wrapper")) return;
+				document.querySelectorAll(".diagram-wrapper.is-resize-selected").forEach((el) => {
+					el.classList.remove("is-resize-selected");
+				});
+			});
+		}
 
 		const updateBadge = (pct, wPx, hPx) => {
 			if (!badge) return;

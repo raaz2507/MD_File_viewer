@@ -14,6 +14,9 @@ export class CodeBlockEnhancer {
 				this.applyTabIndent(wrap, size);
 			});
 		});
+		document.addEventListener("mdviewer:line-num-format-change", () => {
+			this.refreshAllLineNumbers();
+		});
 	}
 
 	get overridesStorageKey() {
@@ -69,9 +72,9 @@ export class CodeBlockEnhancer {
 			wrap._rawCodeText = codeEl.textContent || "";
 			wrap._baseIndentUnit = this.detectIndentUnit(wrap._rawCodeText);
 			wrap._baseHighlightedHtml = codeEl.innerHTML;
+			wrap._highlightedSet = this.parseHighlightSpec(highlightSpec);
 			const activeTabSize = Number(getComputedStyle(document.documentElement).getPropertyValue("--code-tab-size")) || 4;
 			this.applyTabIndent(wrap, activeTabSize === 2 ? 2 : 4);
-			this.attachLineNumbers(pre, codeEl, this.parseHighlightSpec(highlightSpec));
 
 			const cornerActions = document.createElement("div");
 			cornerActions.className = "code-corner-actions";
@@ -83,14 +86,14 @@ export class CodeBlockEnhancer {
 			const btnGear = document.createElement("button");
 			btnGear.type = "button";
 			btnGear.className = "btn-code-controls";
-			btnGear.textContent = "⚙️";
+			btnGear.innerHTML = `<span class="mdv-icon mdv-icon--sliders" aria-hidden="true"></span>`;
 			btnGear.title = "Code Block Controls";
 			btnGear.setAttribute("aria-label", "Code Block Controls");
 
 			const btnQuickCopy = document.createElement("button");
 			btnQuickCopy.type = "button";
 			btnQuickCopy.className = "btn-code-quick-copy";
-			btnQuickCopy.textContent = "📋";
+			btnQuickCopy.innerHTML = `<span class="mdv-icon mdv-icon--copy" aria-hidden="true"></span>`;
 			btnQuickCopy.title = "Copy code";
 			btnQuickCopy.setAttribute("aria-label", "Copy code");
 
@@ -156,28 +159,28 @@ export class CodeBlockEnhancer {
 			const copyBtn = document.createElement("button");
 			copyBtn.type = "button";
 			copyBtn.className = "btn-copy-code";
-			copyBtn.textContent = "📋 Copy";
+			copyBtn.innerHTML = `<span class="mdv-icon mdv-icon--copy" aria-hidden="true"></span> Copy`;
 			copyBtn.title = "Copy code";
 
-			const doCopy = async (targetBtn, defaultLabel) => {
+			const doCopy = async (targetBtn, defaultHtml) => {
 				try {
-					await navigator.clipboard.writeText(codeEl.textContent || "");
-					targetBtn.textContent = "✅";
+					await navigator.clipboard.writeText(wrap._rawCodeText || codeEl.textContent || "");
+					targetBtn.innerHTML = `<span class="mdv-icon mdv-icon--check" aria-hidden="true"></span>`;
 				} catch {
-					targetBtn.textContent = "❌";
+					targetBtn.innerHTML = `<span class="mdv-icon mdv-icon--close" aria-hidden="true"></span>`;
 				}
 				setTimeout(() => {
-					targetBtn.textContent = defaultLabel;
+					targetBtn.innerHTML = defaultHtml;
 				}, 1500);
 			};
 
-			btnQuickCopy.addEventListener("click", () => void doCopy(btnQuickCopy, "📋"));
-			copyBtn.addEventListener("click", () => void doCopy(copyBtn, "📋 Copy"));
+			btnQuickCopy.addEventListener("click", () => void doCopy(btnQuickCopy, `<span class="mdv-icon mdv-icon--copy" aria-hidden="true"></span>`));
+			copyBtn.addEventListener("click", () => void doCopy(copyBtn, `<span class="mdv-icon mdv-icon--copy" aria-hidden="true"></span> Copy`));
 
 			const closeBtn = document.createElement("button");
 			closeBtn.type = "button";
 			closeBtn.className = "btn-code-panel-close";
-			closeBtn.textContent = "✕";
+			closeBtn.innerHTML = `<span class="mdv-icon mdv-icon--close" aria-hidden="true"></span>`;
 			closeBtn.title = "Close Controls";
 			closeBtn.addEventListener("click", () => {
 				panel.hidden = true;
@@ -257,23 +260,72 @@ export class CodeBlockEnhancer {
 	}
 
 	applyTabIndent(wrap, targetTabSize) {
-		const codeEl = wrap?.querySelector("pre > code");
-		if (!codeEl || typeof wrap._baseHighlightedHtml !== "string") return;
+		const pre = wrap?.querySelector("pre");
+		const codeEl = pre?.querySelector(":scope > code");
+		if (!pre || !codeEl || typeof wrap._baseHighlightedHtml !== "string") return;
 		const baseUnit = wrap._baseIndentUnit || 4;
-		if (baseUnit === targetTabSize) {
-			codeEl.innerHTML = wrap._baseHighlightedHtml;
-			return;
+		let html = wrap._baseHighlightedHtml;
+		if (baseUnit !== targetTabSize) {
+			html = html
+				.split("\n")
+				.map((lineHtml) =>
+					lineHtml.replace(/^( +)/, (spaces) => {
+						const level = spaces.length / baseUnit;
+						const nextCount = Math.max(1, Math.round(level * targetTabSize));
+						return " ".repeat(nextCount);
+					})
+				)
+				.join("\n");
 		}
-		const lines = wrap._baseHighlightedHtml.split("\n");
-		codeEl.innerHTML = lines
-			.map((lineHtml) =>
-				lineHtml.replace(/^( +)/, (spaces) => {
-					const level = spaces.length / baseUnit;
-					const nextCount = Math.max(1, Math.round(level * targetTabSize));
-					return " ".repeat(nextCount);
-				})
-			)
-			.join("\n");
+		this.renderLineRows(pre, codeEl, html, wrap._highlightedSet || new Set());
+	}
+
+	splitHighlightedHtmlLines(html) {
+		const normalized = String(html || "").replace(/\r?\n$/, "");
+		const rawLines = normalized.split("\n");
+		const openStack = [];
+		return rawLines.map((line) => {
+			const prefix = openStack.join("");
+			const tagRe = /<\/?span\b[^>]*>/gi;
+			let match;
+			while ((match = tagRe.exec(line)) !== null) {
+				if (match[0].startsWith("</")) {
+					openStack.pop();
+				} else {
+					openStack.push(match[0]);
+				}
+			}
+			const suffix = "</span>".repeat(openStack.length);
+			return `${prefix}${line}${suffix}`;
+		});
+	}
+
+	formatLineNumber(index1Based, totalLines) {
+		const root = document.documentElement;
+		const startRaw = Number(root.dataset.lineNumStart);
+		const startNum = Number.isFinite(startRaw) && startRaw >= 0 ? Math.floor(startRaw) : 1;
+		const mode = root.dataset.lineNumFormat || "normal";
+		const num = startNum + (index1Based - 1);
+		if (mode === "pad3") {
+			return String(num).padStart(3, "0");
+		}
+		if (mode === "auto") {
+			const maxNum = startNum + Math.max(0, totalLines - 1);
+			const width = Math.max(2, String(maxNum).length);
+			return String(num).padStart(width, "0");
+		}
+		return String(num);
+	}
+
+	refreshAllLineNumbers() {
+		document.querySelectorAll(".doc-container .code-lines-container").forEach((container) => {
+			const rows = container.querySelectorAll(":scope > .code-line-row");
+			const total = rows.length;
+			rows.forEach((row, idx) => {
+				const numEl = row.querySelector(":scope > .code-line-num");
+				if (numEl) numEl.textContent = this.formatLineNumber(idx + 1, total);
+			});
+		});
 	}
 
 	parseHighlightSpec(spec) {
@@ -292,20 +344,33 @@ export class CodeBlockEnhancer {
 		return set;
 	}
 
-	attachLineNumbers(pre, codeEl, highlightedSet = new Set()) {
-		if (!pre || !codeEl || pre.querySelector(".code-line-numbers")) return;
-		const rawText = (codeEl.textContent || "").replace(/\r?\n$/, "");
-		const lineCount = Math.max(1, rawText ? rawText.split(/\r?\n/).length : 1);
-		const gutter = document.createElement("div");
-		gutter.className = "code-line-numbers";
-		gutter.setAttribute("aria-hidden", "true");
-		for (let i = 1; i <= lineCount; i++) {
-			const span = document.createElement("span");
-			span.textContent = String(i);
-			if (highlightedSet.has(i)) span.classList.add("is-highlighted");
-			gutter.appendChild(span);
-		}
+	renderLineRows(pre, codeEl, html, highlightedSet = new Set()) {
+		const lines = this.splitHighlightedHtmlLines(html);
+		const total = Math.max(1, lines.length);
+		codeEl.innerHTML = "";
+		codeEl.classList.add("code-lines-container");
 		pre.classList.add("has-line-gutter");
-		pre.prepend(gutter);
+
+		const frag = document.createDocumentFragment();
+		lines.forEach((lineHtml, idx) => {
+			const lineNum1 = idx + 1;
+			const row = document.createElement("div");
+			row.className = "code-line-row";
+			if (lineNum1 % 2 === 0) row.classList.add("is-even");
+			if (highlightedSet.has(lineNum1)) row.classList.add("is-highlighted");
+
+			const numSpan = document.createElement("span");
+			numSpan.className = "code-line-num";
+			numSpan.setAttribute("aria-hidden", "true");
+			numSpan.textContent = this.formatLineNumber(lineNum1, total);
+
+			const textSpan = document.createElement("span");
+			textSpan.className = "code-line-text";
+			textSpan.innerHTML = lineHtml || " ";
+
+			row.append(numSpan, textSpan);
+			frag.appendChild(row);
+		});
+		codeEl.appendChild(frag);
 	}
 }

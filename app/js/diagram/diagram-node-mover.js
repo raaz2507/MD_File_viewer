@@ -365,8 +365,8 @@ export class DiagramNodeMover {
 			return null;
 		};
 
-		svg.addEventListener("mousedown", (e) => {
-			if (e.button !== 0 || !wrapper.classList.contains("move-mode-active")) return;
+		svg.addEventListener("pointerdown", (e) => {
+			if ((e.pointerType === "mouse" && e.button !== 0) || !wrapper.classList.contains("move-mode-active")) return;
 			const topo = buildTopology();
 			const node = findOutermostNode(e.target, topo);
 			if (!node) return;
@@ -381,7 +381,7 @@ export class DiagramNodeMover {
 			startNodeOffset = { ...(offsets[node.id] || { dx: 0, dy: 0 }) };
 		});
 
-		window.addEventListener("mousemove", (e) => {
+		window.addEventListener("pointermove", (e) => {
 			if (!activeNode || !dragStartLocal) return;
 			const cur = clientToNodeParent(activeNode.el, e.clientX, e.clientY);
 			const dx = Math.round(startNodeOffset.dx + (cur.x - dragStartLocal.x));
@@ -391,11 +391,13 @@ export class DiagramNodeMover {
 			applyAllOffsets();
 		});
 
-		window.addEventListener("mouseup", () => {
+		const finishNodeDrag = () => {
 			if (!activeNode) return;
 			activeNode = null;
 			dragStartLocal = null;
 			this.layoutStore.saveDiagramOffsets(diagramIdx, offsets);
-		});
+		};
+		window.addEventListener("pointerup", finishNodeDrag);
+		window.addEventListener("pointercancel", finishNodeDrag);
 	}
 }

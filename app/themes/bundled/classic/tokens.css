@@ -1,0 +1,164 @@
+/* Classic Liquid Glass Theme Pack — Clear Frosted Glass with Specular Rim Highlights */
+html[data-theme="classic"] {
+	--theme-font-ui: var(--font-sans);
+	--theme-backdrop: blur(24px) saturate(185%);
+	--radius-sm: 10px;
+	--radius-md: 16px;
+	--radius-lg: 22px;
+}
+
+html[data-theme="classic"][data-mode="dark"],
+html[data-theme="classic"]:not([data-mode="light"]) {
+	--bg-primary: #0c101b;
+	--bg-secondary: rgba(255, 255, 255, 0.08);
+	--bg-sidebar: rgba(255, 255, 255, 0.07);
+	--bg-card: rgba(255, 255, 255, 0.09);
+	--accent-color: #818cf8;
+	--accent-hover: #6366f1;
+	--selector-bg: rgba(129, 140, 248, 0.22);
+	--selector-border: rgba(129, 140, 248, 0.45);
+	--bookmark-bg: rgba(129, 140, 248, 0.16);
+	--bookmark-border: rgba(129, 140, 248, 0.36);
+	--bookmark-text: #c7d2fe;
+	--a4-btn-active-bg: #6366f1;
+	--a4-btn-active-border: #818cf8;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(16, 185, 129, 0.22);
+	--sketch-btn-active-border: rgba(52, 211, 153, 0.5);
+	--sketch-btn-active-text: #a7f3d0;
+	--text-primary: #f1f5f9;
+	--text-secondary: #94a3b8;
+	--border-color: rgba(255, 255, 255, 0.2);
+	--code-bg: rgba(10, 14, 24, 0.72);
+	--heading-color: #c7d2fe;
+	--bg-1: #090d16;
+	--bg-2: #121829;
+	--glow-1: rgba(99, 102, 241, 0.34);
+	--glow-2: rgba(56, 189, 248, 0.26);
+	--grid-line-color: rgba(255, 255, 255, 0.04);
+	--glass-header: rgba(255, 255, 255, 0.08);
+	--glass-toolbar: rgba(255, 255, 255, 0.06);
+	--glass-doc: rgba(255, 255, 255, 0.075);
+	--glass-highlight: rgba(255, 255, 255, 0.38);
+	--glass-rim: inset 0 1px 1px rgba(255, 255, 255, 0.36), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+	--btn-edge: rgba(255, 255, 255, 0.16);
+	--btn-surface: rgba(255, 255, 255, 0.11);
+}
+
+html[data-theme="classic"][data-mode="light"] {
+	--bg-primary: #e6ebf4;
+	--bg-secondary: rgba(255, 255, 255, 0.44);
+	--bg-sidebar: rgba(255, 255, 255, 0.46);
+	--bg-card: rgba(255, 255, 255, 0.48);
+	--accent-color: #4f46e5;
+	--accent-hover: #4338ca;
+	--selector-bg: rgba(79, 70, 229, 0.14);
+	--selector-border: rgba(79, 70, 229, 0.36);
+	--bookmark-bg: rgba(79, 70, 229, 0.1);
+	--bookmark-border: rgba(79, 70, 229, 0.28);
+	--bookmark-text: #3730a3;
+	--a4-btn-active-bg: #4f46e5;
+	--a4-btn-active-border: #6366f1;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(16, 185, 129, 0.14);
+	--sketch-btn-active-border: rgba(16, 185, 129, 0.42);
+	--sketch-btn-active-text: #065f46;
+	--text-primary: #0f172a;
+	--text-secondary: #475569;
+	--border-color: rgba(255, 255, 255, 0.72);
+	--code-bg: rgba(248, 250, 252, 0.72);
+	--heading-color: #1e293b;
+	--bg-1: #dde4f0;
+	--bg-2: #edf2f8;
+	--glow-1: rgba(99, 102, 241, 0.2);
+	--glow-2: rgba(56, 189, 248, 0.18);
+	--grid-line-color: rgba(15, 23, 42, 0.035);
+	--glass-header: rgba(255, 255, 255, 0.42);
+	--glass-toolbar: rgba(255, 255, 255, 0.36);
+	--glass-doc: rgba(255, 255, 255, 0.52);
+	--glass-highlight: rgba(255, 255, 255, 0.95);
+	--glass-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(148, 163, 184, 0.24);
+	--btn-edge: rgba(255, 255, 255, 0.8);
+	--btn-surface: rgba(255, 255, 255, 0.52);
+}
+
+/* Liquid Glass Specular Rim, Uniform Frosted Blur & Colorless Water-Tube Progress Bar */
+@keyframes mdvWaterMeniscusSlosh {
+	0%, 100% { transform: translate3d(0, 0, 0) scaleX(1); }
+	35% { transform: translate3d(2px, 0, 0) scaleX(1.18); }
+	70% { transform: translate3d(-2px, 0, 0) scaleX(0.88); }
+}
+
+html[data-theme="classic"] {
+	& .top-chrome,
+	& .floating-panel,
+	& .side-rail-btn,
+	& .lang-dropdown,
+	& .theme-dropdown,
+	& .mdv-toast {
+		backdrop-filter: var(--theme-backdrop);
+		-webkit-backdrop-filter: var(--theme-backdrop);
+		box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 0, 0, 0.14);
+	}
+
+	& .scroll-progress-track {
+		margin: 0 14px 6px;
+		width: calc(100% - 28px);
+		height: 8px;
+		border-radius: 999px;
+		background: rgba(148, 163, 184, 0.12);
+		border: 1px solid rgba(255, 255, 255, 0.28);
+		box-shadow:
+			inset 0 1.5px 3px rgba(0, 0, 0, 0.16),
+			0 1px 0 var(--glass-highlight);
+		overflow: hidden;
+
+		& .scroll-progress-fill {
+			position: relative;
+			transform: none !important;
+			width: var(--scroll-pct, 0%);
+			height: 100%;
+			border-radius: 999px;
+			background: linear-gradient(
+				180deg,
+				rgba(255, 255, 255, 0.72) 0%,
+				rgba(255, 255, 255, 0.2) 52%,
+				rgba(200, 215, 235, 0.28) 100%
+			);
+			box-shadow:
+				inset 0 1px 1px rgba(255, 255, 255, 0.92),
+				inset 0 -1px 1px rgba(15, 23, 42, 0.12),
+				0 0 6px rgba(255, 255, 255, 0.28);
+			transition: width 0.08s linear;
+
+			/* Right-side curved water meniscus */
+			&::after {
+				content: "";
+				position: absolute;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				width: 10px;
+				border-radius: 0 999px 999px 0;
+				background: radial-gradient(
+					circle at 25% 50%,
+					rgba(255, 255, 255, 0.95) 0%,
+					rgba(255, 255, 255, 0.45) 55%,
+					transparent 100%
+				);
+				transform-origin: right center;
+				opacity: 0.85;
+			}
+		}
+
+		&.is-scrolling .scroll-progress-fill::after {
+			animation: mdvWaterMeniscusSlosh 0.36s ease-in-out infinite;
+		}
+	}
+}
+
+html[data-theme="classic"][data-theme-doc="true"] .doc-container:not(.a4-view-active) {
+	backdrop-filter: var(--theme-backdrop);
+	-webkit-backdrop-filter: var(--theme-backdrop);
+	box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 0, 0, 0.14);
+}

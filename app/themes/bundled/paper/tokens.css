@@ -1,0 +1,232 @@
+/* Paper & Ink Theme Pack — Layered Parchment Sheets, Paper Grain & Hand-Inked UI */
+html[data-theme="paper"] {
+	--theme-font-ui: "Cabin Sketch", "Segoe Print", Georgia, cursive;
+	--paper-grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+	--paper-torn-clip: polygon(
+		0% 2px, 14% 0%, 15.5% 4px, 17% 0%, 38% 1px, 39.5% 5px, 41% 0%,
+		67% 1px, 68.5% 4px, 70% 0%, calc(100% - 16px) 0%, 100% 16px,
+		100% 42%, calc(100% - 4px) 44%, 100% 46%,
+		100% 78%, calc(100% - 3px) 80%, 100% 82%, 100% calc(100% - 2px),
+		82% 100%, 80.5% calc(100% - 4px), 79% 100%,
+		53% calc(100% - 1px), 51.5% calc(100% - 5px), 50% calc(100% - 1px),
+		24% 100%, 22.5% calc(100% - 4px), 21% 100%, 0% calc(100% - 2px),
+		0% 66%, 4px 64%, 0% 62%, 0% 28%, 3px 26.5%, 0% 25%
+	);
+	--radius-sm: 2px;
+	--radius-md: 4px;
+	--radius-lg: 6px;
+}
+
+html[data-theme="paper"][data-mode="light"],
+html[data-theme="paper"]:not([data-mode="dark"]) {
+	--bg-primary: #f2e5c6;
+	--bg-secondary: #f8efd9;
+	--bg-sidebar: #ebdcc0;
+	--bg-card: #fbf4e3;
+	--accent-color: #0f766e;
+	--accent-hover: #115e59;
+	--selector-bg: rgba(15, 118, 110, 0.14);
+	--selector-border: rgba(15, 118, 110, 0.45);
+	--bookmark-bg: #f6ebd2;
+	--bookmark-border: #b91c1c;
+	--bookmark-text: #991b1b;
+	--a4-btn-active-bg: #0f766e;
+	--a4-btn-active-border: #115e59;
+	--a4-btn-active-text: #fffdf7;
+	--sketch-btn-active-bg: rgba(15, 118, 110, 0.14);
+	--sketch-btn-active-border: rgba(15, 118, 110, 0.45);
+	--sketch-btn-active-text: #115e59;
+	--text-primary: #1e293b;
+	--text-secondary: #475569;
+	--border-color: #15803d;
+	--paper-sheet-back: #ceb991;
+	--paper-ink-red: #b91c1c;
+	--code-bg: #efe4cb;
+	--heading-color: #0f766e;
+	--bg-1: #0f172a;
+	--bg-2: #172033;
+	--glow-1: rgba(15, 118, 110, 0.18);
+	--glow-2: rgba(217, 119, 6, 0.12);
+	--grid-line-color: rgba(255, 255, 255, 0.04);
+	--glass-header: #f5ebd4;
+	--glass-toolbar: #efe2c6;
+	--glass-doc: #faf3e3;
+	--glass-highlight: rgba(255, 253, 247, 0.9);
+	--btn-edge: #b9a57e;
+	--btn-surface: #faf2df;
+}
+
+html[data-theme="paper"][data-mode="dark"] {
+	--bg-primary: #1e1b18;
+	--bg-secondary: #2a241e;
+	--bg-sidebar: #181512;
+	--bg-card: #302a23;
+	--accent-color: #34d399;
+	--accent-hover: #10b981;
+	--selector-bg: rgba(52, 211, 153, 0.16);
+	--selector-border: rgba(52, 211, 153, 0.42);
+	--bookmark-bg: #2e2923;
+	--bookmark-border: #f87171;
+	--bookmark-text: #fecaca;
+	--a4-btn-active-bg: #10b981;
+	--a4-btn-active-border: #34d399;
+	--a4-btn-active-text: #0f172a;
+	--sketch-btn-active-bg: rgba(52, 211, 153, 0.16);
+	--sketch-btn-active-border: rgba(52, 211, 153, 0.42);
+	--sketch-btn-active-text: #a7f3d0;
+	--text-primary: #f3ead8;
+	--text-secondary: #b6aa97;
+	--border-color: #10b981;
+	--paper-sheet-back: #41372c;
+	--paper-ink-red: #f87171;
+	--code-bg: #171411;
+	--heading-color: #34d399;
+	--bg-1: #0b0e14;
+	--bg-2: #141820;
+	--glow-1: rgba(52, 211, 153, 0.12);
+	--glow-2: rgba(245, 158, 11, 0.1);
+	--grid-line-color: rgba(243, 234, 216, 0.04);
+	--glass-header: #26211c;
+	--glass-toolbar: #2b251f;
+	--glass-doc: #231f1b;
+	--glass-highlight: rgba(255, 245, 225, 0.08);
+	--btn-edge: #110f0d;
+	--btn-surface: #332c25;
+}
+
+/* Stacked Torn-Parchment Paper UI (App UI only — clean crisp document surface) */
+html[data-theme="paper"] {
+	& .top-chrome {
+		font-family: var(--theme-font-ui);
+		background: transparent;
+		border: none;
+		box-shadow: none;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			z-index: -1;
+			pointer-events: none;
+			background-color: var(--bg-secondary);
+			background-image: var(--paper-grain-img);
+			border: none;
+			border-radius: 3px;
+			clip-path: var(--paper-torn-clip);
+			box-shadow: none;
+			filter:
+				drop-shadow(0 0 1px var(--border-color))
+				drop-shadow(5px 6px 0 var(--paper-sheet-back));
+		}
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 0;
+			right: 0;
+			width: 16px;
+			height: 16px;
+			z-index: 2;
+			pointer-events: none;
+			background: linear-gradient(225deg, transparent 49%, var(--paper-sheet-back) 50%, var(--bg-card) 100%);
+			border-bottom: 1.5px solid var(--border-color);
+			border-left: 1.5px solid var(--border-color);
+		}
+
+		& .app-header,
+		& .quick-toolbar {
+			border-radius: 0;
+		}
+	}
+
+	& .floating-panel,
+	& .side-rail-btn,
+	& .lang-dropdown,
+	& .theme-dropdown,
+	& .mdv-toast {
+		font-family: var(--theme-font-ui);
+		background-color: var(--bg-secondary);
+		background-image: var(--paper-grain-img);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		border: none;
+		border-radius: 3px;
+		clip-path: var(--paper-torn-clip);
+		box-shadow: none;
+		filter:
+			drop-shadow(0 0 1px var(--border-color))
+			drop-shadow(4px 5px 0 var(--paper-sheet-back));
+	}
+
+	& .top-chrome button,
+	& .floating-panel button,
+	& .top-chrome select,
+	& .floating-panel select,
+	& .top-chrome input,
+	& .floating-panel input {
+		font-family: var(--theme-font-ui);
+	}
+
+	& .top-chrome h1,
+	& .sidebar-header h2,
+	& .toolbar-fieldset legend {
+		color: var(--heading-color);
+		letter-spacing: 0.03em;
+	}
+
+	/* Paper UI style angled progress bar */
+	& .scroll-progress-track {
+		margin: 0 12px 6px;
+		width: calc(100% - 24px);
+		height: 7px;
+		background: transparent;
+		border: 1.5px solid var(--border-color);
+		border-radius: 2px;
+		transform: skewX(-18deg);
+		overflow: hidden;
+
+		& .scroll-progress-fill {
+			background: linear-gradient(90deg, #22c55e 0%, #eab308 50%, #38bdf8 100%);
+		}
+	}
+
+	&[data-mode="dark"] .scroll-progress-track .scroll-progress-fill {
+		background: linear-gradient(90deg, #34d399 0%, #fbbf24 50%, #38bdf8 100%);
+	}
+
+	& .mobile-dock-notch-bg .mobile-dock-notch-path {
+		fill: var(--bg-secondary);
+		stroke: var(--border-color);
+		stroke-width: 1.5;
+	}
+
+	& .mobile-dock-orb {
+		background: var(--bg-card);
+		background-image: var(--paper-grain-img);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		border: 1.5px solid var(--border-color);
+		box-shadow: 0 4px 0 var(--paper-sheet-back), 0 8px 16px rgba(0, 0, 0, 0.25);
+	}
+
+	& .doc-container.a4-view-active {
+		border: none;
+		box-shadow: none;
+		background: transparent;
+	}
+}
+
+html[data-theme="paper"][data-theme-doc="true"] {
+	& .doc-container:not(.a4-view-active),
+	& .doc-container.a4-view-active .a4-page {
+		background: var(--glass-doc);
+		color: var(--text-primary);
+		border: 1.5px solid var(--border-color);
+		border-radius: 3px;
+		box-shadow:
+			4px 5px 0 var(--paper-sheet-back),
+			8px 10px 22px rgba(0, 0, 0, 0.22);
+	}
+}

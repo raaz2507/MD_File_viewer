@@ -145,3 +145,39 @@ html[data-theme="midnight"] {
 html[data-font-family="sans-serif"] { --active-font: var(--font-sans); }
 html[data-font-family="serif"] { --active-font: var(--font-serif); }
 html[data-font-family="monospace"] { --active-font: var(--font-mono); }
+
+/* Keep open document clean & theme-independent when Style Document toggle is OFF */
+html[data-theme-doc="false"] .doc-container:not(.a4-view-active),
+html[data-theme-doc="false"] .doc-container.a4-view-active .a4-page {
+	background: var(--glass-doc);
+	color: var(--text-primary);
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme-doc="false"][data-mode="light"] .doc-container {
+	--bg-primary: #ffffff;
+	--glass-doc: #ffffff;
+	--bg-card: #ffffff;
+	--bg-secondary: #f8fafc;
+	--text-primary: #0f172a;
+	--text-secondary: #475569;
+	--heading-color: #1e293b;
+	--accent-color: #4f46e5;
+	--border-color: #e2e8f0;
+	--code-bg: #f1f5f9;
+}
+
+html[data-theme-doc="false"][data-mode="dark"] .doc-container {
+	--bg-primary: #111622;
+	--glass-doc: #111622;
+	--bg-card: #161b28;
+	--bg-secondary: #1e2433;
+	--text-primary: #e2e8f0;
+	--text-secondary: #94a3b8;
+	--heading-color: #93c5fd;
+	--accent-color: #818cf8;
+	--border-color: #293245;
+	--code-bg: #0b0f19;
+}

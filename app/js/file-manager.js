@@ -1,4 +1,6 @@
 import { LocalAssetResolver } from "./core/asset-resolver.js";
+import { MDVDomUtils } from "./core/dom-utils.js";
+import { I18n } from "./core/i18n.js";
 
 /**
  * Handles local Markdown file/folder picking, drag-and-drop, panel file list,
@@ -29,13 +31,55 @@ export class FileNavigationManager {
 			if (mdFiles.length > 0) this.loadFilesIntoList(mdFiles, `Opened Files (${mdFiles.length})`, allFiles);
 		});
 
-		btnOpenFolder?.addEventListener("click", () => universalFolderInput?.click());
+		this.btnRefreshFolder = document.getElementById("btn-refresh-folder");
+		const updateRefreshVisibility = () => {
+			if (!this.btnRefreshFolder) return;
+			const hasAndroidFolder = Boolean(window.AndroidFileBridge?.hasSavedFolder?.());
+			this.btnRefreshFolder.hidden = !hasAndroidFolder;
+		};
+		updateRefreshVisibility();
+
+		btnOpenFolder?.addEventListener("click", () => {
+			if (window.AndroidFileBridge?.openFolderPicker?.()) {
+				return;
+			}
+			universalFolderInput?.click();
+		});
+		this.btnRefreshFolder?.addEventListener("click", () => {
+			if (window.AndroidFileBridge?.refreshSavedFolder?.()) {
+				MDVDomUtils.showToast(I18n.t("files.refreshingFolder"));
+			}
+		});
 		universalFolderInput?.addEventListener("change", (e) => {
 			const allFiles = Array.from(e.target.files);
 			e.target.value = "";
 			const mdFiles = this.filterMarkdownFiles(allFiles);
 			if (mdFiles.length > 0) this.loadFilesIntoList(mdFiles, `Opened Folder (${mdFiles.length})`, allFiles);
-			else alert("No Markdown (.md) files found in the selected folder.");
+			else MDVDomUtils.showToast(I18n.t("files.noSupportedFound"));
+		});
+
+		window.addEventListener("mdviewer:open-external-folder", (e) => {
+			const { folderName, files } = e.detail || {};
+			if (!Array.isArray(files)) return;
+			updateRefreshVisibility();
+			if (files.length === 0) {
+				MDVDomUtils.showToast(I18n.t("files.folderEmpty", { folder: folderName || "Folder" }));
+				return;
+			}
+			const entries = files
+				.map((f) => {
+					let content = f.content;
+					if (f.isBase64 && typeof content === "string") {
+						content = MDVDomUtils.base64ToUint8Array(content);
+					}
+					return { name: f.name, fileName: f.name, content };
+				})
+				.sort((a, b) => a.name.localeCompare(b.name));
+			this.assetResolver.clear();
+			this.categoryTitle = `${folderName || "Folder"} (${entries.length})`;
+			this.renderEntries(entries, this.categoryTitle, 0, true);
+			void this.cacheEntriesForStorage(entries);
+			MDVDomUtils.showToast(I18n.t("files.folderLoaded", { count: entries.length, folder: folderName || "Folder" }));
 		});
 
 		window.addEventListener("dragover", (e) => e.preventDefault());
@@ -52,7 +96,15 @@ export class FileNavigationManager {
 		try {
 			const handles = await window.showOpenFilePicker({
 				multiple: true,
-				types: [{ description: "Markdown Files", accept: { "text/markdown": [".md", ".markdown", ".txt"] } }]
+				types: [
+					{
+						description: "Supported Documents, PDF, Diagram & Code Files",
+						accept: {
+							"text/plain": this.config.acceptedExtensions.filter((e) => e !== ".pdf"),
+							"application/pdf": [".pdf"]
+						}
+					}
+				]
 			});
 			if (!handles || handles.length === 0) return true;
 			const entries = [];
@@ -98,13 +150,18 @@ export class FileNavigationManager {
 
 	renderEntries(entries, categoryTitle, activeIdx = 0, autoOpen = true) {
 		this.entries = entries;
+		this.categoryTitle = categoryTitle || "Workspace";
 		this.activeIndex = activeIdx;
-		if (!this.navList || entries.length === 0) return;
+		if (!this.navList) return;
+		if (entries.length === 0) {
+			this.navList.innerHTML = this.defaultNavHtml || "";
+			return;
+		}
 		this.navList.innerHTML = "";
 
 		const category = document.createElement("div");
 		category.className = "nav-category";
-		category.textContent = categoryTitle;
+		category.textContent = this.categoryTitle;
 		this.navList.appendChild(category);
 
 		entries.forEach((entry, index) => {
@@ -114,19 +171,31 @@ export class FileNavigationManager {
 			if (index === activeIdx) btn.classList.add("active");
 
 			const iconSpan = document.createElement("span");
-			iconSpan.className = "icon";
-			iconSpan.textContent = "📄";
+			const isPdf = (entry.fileName || entry.name || "").toLowerCase().endsWith(".pdf");
+			iconSpan.className = `icon mdv-icon ${isPdf ? "mdv-icon--file-pdf" : "mdv-icon--file-text"}`;
+			iconSpan.setAttribute("aria-hidden", "true");
 
 			const labelSpan = document.createElement("span");
 			labelSpan.className = "label";
 			labelSpan.textContent = entry.name;
 
-			btn.append(iconSpan, labelSpan);
+			const removeBtn = document.createElement("span");
+			removeBtn.className = "nav-item-remove mdv-icon mdv-icon--close";
+			removeBtn.role = "button";
+			removeBtn.tabIndex = 0;
+			removeBtn.title = I18n.t("files.removeTitle");
+			removeBtn.setAttribute("aria-label", `Remove ${entry.name} from list`);
+			removeBtn.addEventListener("click", (e) => {
+				e.stopPropagation();
+				this.removeEntry(index);
+			});
+
+			btn.append(iconSpan, labelSpan, removeBtn);
 			btn.addEventListener("click", () => {
 				this.activeIndex = index;
 				this.navList.querySelectorAll(".nav-item").forEach((el) => el.classList.remove("active"));
 				btn.classList.add("active");
-				if (typeof entry.content === "string") {
+				if (typeof entry.content === "string" || entry.content instanceof Uint8Array) {
 					this.onFileSelect(entry.fileName || entry.name, entry.content, index);
 				} else if (entry.file) {
 					this.readAndNotify(entry.file, index);
@@ -136,6 +205,29 @@ export class FileNavigationManager {
 			this.navList.appendChild(btn);
 			if (autoOpen && index === activeIdx) btn.click();
 		});
+	}
+
+	removeEntry(index) {
+		if (index < 0 || index >= this.entries.length) return;
+		const removed = this.entries[index];
+		const nextEntries = this.entries.filter((_, i) => i !== index);
+		let nextActive = this.activeIndex;
+		if (index < this.activeIndex) {
+			nextActive = Math.max(0, this.activeIndex - 1);
+		} else if (index === this.activeIndex) {
+			nextActive = Math.min(index, nextEntries.length - 1);
+		}
+		const baseTitle = (this.categoryTitle || "Workspace").replace(/\s*\(\d+\)\s*$/, "");
+		const nextTitle = nextEntries.length > 0 ? `${baseTitle} (${nextEntries.length})` : "Workspace";
+		this.renderEntries(nextEntries, nextTitle, Math.max(0, nextActive), index === this.activeIndex && nextEntries.length > 0);
+		if (nextEntries.length === 0) {
+			try {
+				localStorage.removeItem(this.config.storage?.lastFiles);
+			} catch {}
+		} else {
+			this.syncCachedEntries();
+		}
+		MDVDomUtils.showToast(I18n.t("files.removedFromList", { name: removed.name }));
 	}
 
 	updateActiveContent(content) {
@@ -215,6 +307,8 @@ export class FileNavigationManager {
 			const serialized = [];
 			let totalBytes = 0;
 			for (const entry of entries) {
+				const isPdf = (entry.fileName || entry.name || "").toLowerCase().endsWith(".pdf");
+				if (isPdf || entry.content instanceof Uint8Array) continue;
 				const text = typeof entry.content === "string" ? entry.content : await entry.file.text();
 				totalBytes += text.length;
 				if (totalBytes > storage.maxDocBytes) return;
@@ -264,6 +358,14 @@ export class FileNavigationManager {
 	}
 
 	readAndNotify(file, index = 0) {
+		if (file.name.toLowerCase().endsWith(".pdf")) {
+			file.arrayBuffer().then((buf) => {
+				const bytes = new Uint8Array(buf);
+				if (this.entries[index]) this.entries[index].content = bytes;
+				this.onFileSelect(file.name, bytes, index);
+			});
+			return;
+		}
 		const reader = new FileReader();
 		reader.onload = (evt) => {
 			if (this.entries[index]) this.entries[index].content = evt.target.result;

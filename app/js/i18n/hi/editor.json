@@ -1,0 +1,18 @@
+{
+  "panelTitle": "एडिटर कंट्रोल्स",
+  "panelSubtitle": "फ़ॉर्मेट, इन्सर्ट और रिप्लेस",
+  "docLegend": "डॉक्यूमेंट",
+  "newFile": "नई फ़ाइल",
+  "undo": "अनडू",
+  "redo": "रीडू",
+  "formatLegend": "फ़ॉर्मेट",
+  "insertLegend": "ब्लॉक जोड़ें",
+  "replaceLegend": "खोजें और बदलें",
+  "findPlaceholder": "टेक्स्ट खोजें...",
+  "replacePlaceholder": "नया टेक्स्ट लिखें...",
+  "replace": "बदलें",
+  "replaceAll": "सभी बदलें",
+  "optionsLegend": "ऑप्शन्स",
+  "syncScroll": "सिंक स्क्रॉल",
+  "wordWrap": "वर्ड रैप"
+}

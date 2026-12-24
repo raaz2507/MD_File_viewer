@@ -1,4 +1,10 @@
 import { Capacitor } from "@capacitor/core";
+import "@fontsource/cabin-sketch/400.css";
+import "@fontsource/cabin-sketch/700.css";
+import "@fontsource/dynapuff/500.css";
+import "@fontsource/dynapuff/700.css";
+import "@fontsource/pixelify-sans/400.css";
+import "@fontsource/pixelify-sans/700.css";
 
 import { bootMarkdownViewerApp } from "./app.js";
 import { scheduleLibraryVersionCheck } from "./version-checker.js";

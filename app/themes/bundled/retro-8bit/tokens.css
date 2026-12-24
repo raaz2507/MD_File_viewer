@@ -1,0 +1,208 @@
+/* 8-Bit Pixel Spellbook & RPG Theme Pack — Sharp Pixel Borders & Custom Pixel-Art Icons */
+html[data-theme="retro-8bit"] {
+	--theme-font-ui: "Pixelify Sans", "Courier New", "Lucida Console", monospace;
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+}
+
+html[data-theme="retro-8bit"][data-mode="light"],
+html[data-theme="retro-8bit"]:not([data-mode="dark"]) {
+	--bg-primary: #edd3b0;
+	--bg-secondary: #f6e4ca;
+	--bg-sidebar: #e3c298;
+	--bg-card: #fbf0de;
+	--accent-color: #9f3a2e;
+	--accent-hover: #7f2b21;
+	--pixel-ink: #6e4a35;
+	--pixel-gold: #b47b2b;
+	--pixel-teal: #3c6e68;
+	--selector-bg: rgba(159, 58, 46, 0.14);
+	--selector-border: #6e4a35;
+	--bookmark-bg: #9f3a2e;
+	--bookmark-border: #6e4a35;
+	--bookmark-text: #fbf0de;
+	--a4-btn-active-bg: #9f3a2e;
+	--a4-btn-active-border: #6e4a35;
+	--a4-btn-active-text: #fbf0de;
+	--sketch-btn-active-bg: rgba(60, 110, 104, 0.16);
+	--sketch-btn-active-border: #3c6e68;
+	--sketch-btn-active-text: #2a4f4b;
+	--text-primary: #4e3324;
+	--text-secondary: #7b5642;
+	--border-color: #6e4a35;
+	--code-bg: #e7c9a1;
+	--heading-color: #9f3a2e;
+	--bg-1: #2a1d17;
+	--bg-2: #3a2920;
+	--glow-1: rgba(180, 123, 43, 0.16);
+	--glow-2: rgba(159, 58, 46, 0.14);
+	--grid-line-color: rgba(246, 228, 202, 0.05);
+	--glass-header: #f6e4ca;
+	--glass-toolbar: #efd7b6;
+	--glass-doc: #fbf0de;
+	--glass-highlight: #fff8ec;
+	--btn-edge: #6e4a35;
+	--btn-surface: #fbf0de;
+}
+
+html[data-theme="retro-8bit"][data-mode="dark"] {
+	--bg-primary: #14111c;
+	--bg-secondary: #221b30;
+	--bg-sidebar: #1a1526;
+	--bg-card: #2b223d;
+	--accent-color: #fbbf24;
+	--accent-hover: #f59e0b;
+	--pixel-ink: #0a080f;
+	--pixel-gold: #fbbf24;
+	--pixel-teal: #22d3ee;
+	--selector-bg: rgba(251, 191, 36, 0.18);
+	--selector-border: #fbbf24;
+	--bookmark-bg: #e11d48;
+	--bookmark-border: #fbbf24;
+	--bookmark-text: #ffffff;
+	--a4-btn-active-bg: #fbbf24;
+	--a4-btn-active-border: #0a080f;
+	--a4-btn-active-text: #14111c;
+	--sketch-btn-active-bg: rgba(34, 211, 238, 0.18);
+	--sketch-btn-active-border: #22d3ee;
+	--sketch-btn-active-text: #a5f3fc;
+	--text-primary: #fef3c7;
+	--text-secondary: #c4b5fd;
+	--border-color: #7c3aed;
+	--code-bg: #110e18;
+	--heading-color: #fbbf24;
+	--bg-1: #0c0912;
+	--bg-2: #171224;
+	--glow-1: rgba(124, 58, 237, 0.24);
+	--glow-2: rgba(251, 191, 36, 0.16);
+	--grid-line-color: rgba(251, 191, 36, 0.05);
+	--glass-header: #221b30;
+	--glass-toolbar: #282038;
+	--glass-doc: #1c1628;
+	--glass-highlight: rgba(251, 191, 36, 0.16);
+	--btn-edge: #0a080f;
+	--btn-surface: #2e2542;
+}
+
+/* Stepped 8-Bit Pixel Borders, RPG Ribbon Tabs & Pixel-Art Icon Overrides */
+html[data-theme="retro-8bit"] {
+	& .top-chrome,
+	& .floating-panel,
+	& .lang-dropdown,
+	& .theme-dropdown,
+	& .mdv-toast {
+		font-family: var(--theme-font-ui);
+		background: var(--bg-secondary);
+		border: 3px solid var(--border-color);
+		border-radius: 0;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		box-shadow:
+			inset 0 0 0 2px var(--glass-highlight),
+			4px 4px 0 var(--pixel-ink);
+	}
+
+	& .side-rail-btn {
+		font-family: var(--theme-font-ui);
+		background: var(--bg-card);
+		color: var(--text-primary);
+		border: 2px solid var(--border-color);
+		border-radius: 0;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		box-shadow: 3px 3px 0 var(--pixel-ink);
+
+		&:nth-child(1) { border-left: 5px solid #4d7c6f; }
+		&:nth-child(2) { border-left: 5px solid #3b6998; }
+		&:nth-child(3) { border-left: 5px solid #b47b2b; }
+		&:nth-child(4) { border-left: 5px solid #9f3a2e; }
+	}
+
+	& .top-chrome button,
+	& .floating-panel button,
+	& .top-chrome select,
+	& .floating-panel select {
+		font-family: var(--theme-font-ui);
+		color: var(--text-primary);
+		font-weight: 700;
+		border-radius: 0;
+		border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+		box-shadow: 1.5px 1.5px 0 color-mix(in srgb, var(--pixel-ink) 55%, transparent);
+
+		&:active {
+			transform: translate(1px, 1px);
+			box-shadow: none;
+		}
+	}
+
+	& .top-chrome h1,
+	& .sidebar-header h2,
+	& .toolbar-fieldset legend,
+	& .side-rail-label {
+		color: var(--heading-color);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		font-weight: 700;
+		text-shadow: 1px 1px 0 var(--glass-highlight);
+	}
+
+	& .scroll-progress-track {
+		margin: 0 10px 6px;
+		width: calc(100% - 20px);
+		height: 8px;
+		border-radius: 0;
+		background: var(--bg-primary);
+		border: 2px solid var(--border-color);
+
+		& .scroll-progress-fill {
+			border-radius: 0;
+			background: repeating-linear-gradient(
+				90deg,
+				var(--accent-color) 0px,
+				var(--accent-color) 8px,
+				var(--pixel-gold) 8px,
+				var(--pixel-gold) 12px
+			);
+		}
+	}
+
+	& .mobile-dock-notch-bg .mobile-dock-notch-path {
+		fill: var(--bg-secondary);
+		stroke: var(--border-color);
+		stroke-width: 2;
+	}
+
+	& .mobile-dock-orb {
+		background: var(--bg-card);
+		border-radius: 0;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		border: 3px solid var(--border-color);
+		box-shadow: 3px 3px 0 var(--pixel-ink);
+	}
+
+	/* Custom 8-Bit Pixel-Art SVG Overrides */
+	& .mdv-icon--file-text { -webkit-mask-image: url("./icons/file-text.svg"); mask-image: url("./icons/file-text.svg"); }
+	& .mdv-icon--folder { -webkit-mask-image: url("./icons/folder.svg"); mask-image: url("./icons/folder.svg"); }
+	& .mdv-icon--save { -webkit-mask-image: url("./icons/save.svg"); mask-image: url("./icons/save.svg"); }
+	& .mdv-icon--trash { -webkit-mask-image: url("./icons/trash.svg"); mask-image: url("./icons/trash.svg"); }
+	& .mdv-icon--edit { -webkit-mask-image: url("./icons/edit.svg"); mask-image: url("./icons/edit.svg"); }
+	& .mdv-icon--sun { -webkit-mask-image: url("./icons/sun.svg"); mask-image: url("./icons/sun.svg"); }
+	& .mdv-icon--moon { -webkit-mask-image: url("./icons/moon.svg"); mask-image: url("./icons/moon.svg"); }
+	& .mdv-icon--refresh { -webkit-mask-image: url("./icons/refresh.svg"); mask-image: url("./icons/refresh.svg"); }
+	& .mdv-icon--palette { -webkit-mask-image: url("./icons/palette.svg"); mask-image: url("./icons/palette.svg"); }
+}
+
+html[data-theme="retro-8bit"][data-theme-doc="true"] {
+	& .doc-container:not(.a4-view-active),
+	& .doc-container.a4-view-active .a4-page {
+		background: var(--glass-doc);
+		color: var(--text-primary);
+		border: 3px solid var(--border-color);
+		border-radius: 0;
+		box-shadow:
+			inset 0 0 0 2px var(--glass-highlight),
+			5px 5px 0 var(--pixel-ink);
+	}
+}

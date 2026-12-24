@@ -1,0 +1,14 @@
+{
+  "legend": "PDF",
+  "invert": "Invert",
+  "fitTitle": "Fit Width",
+  "zoomInTitle": "Zoom In",
+  "zoomOutTitle": "Zoom Out",
+  "invertTitle": "Invert PDF colors for dark reading",
+  "pageLabel": "Page {page} / {total}",
+  "loadingTitle": "Opening {name}...",
+  "loadingDetail": "Preparing PDF data...",
+  "errorTitle": "Could Not Open PDF",
+  "errorUnsupported": "Unsupported PDF data format.",
+  "errorInvalid": "Invalid or unsupported PDF file."
+}

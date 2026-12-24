@@ -1,0 +1,200 @@
+/* Soft Clay 3D Theme Pack — Puffy Mint-Sage, Coral, Amber & Cobalt Claymorphism */
+html[data-theme="clay"] {
+	--theme-font-ui: "DynaPuff", "ui-rounded", "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+	--radius-sm: 12px;
+	--radius-md: 18px;
+	--radius-lg: 24px;
+}
+
+html[data-theme="clay"][data-mode="light"],
+html[data-theme="clay"]:not([data-mode="dark"]) {
+	--bg-primary: #d7eadf;
+	--bg-secondary: #f4faf6;
+	--bg-sidebar: #e3f1e9;
+	--bg-card: #f8fcfa;
+	--accent-color: #0d9488;
+	--accent-hover: #0f766e;
+	--clay-coral: #f97360;
+	--clay-amber: #f59e0b;
+	--clay-cobalt: #3b82f6;
+	--clay-highlight: rgba(255, 255, 255, 0.92);
+	--clay-shade: rgba(15, 76, 66, 0.14);
+	--clay-drop: rgba(15, 58, 50, 0.16);
+	--clay-text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.9), 0 2px 3px rgba(15, 76, 66, 0.22);
+	--selector-bg: rgba(13, 148, 136, 0.14);
+	--selector-border: rgba(13, 148, 136, 0.35);
+	--bookmark-bg: #f97360;
+	--bookmark-border: #e11d48;
+	--bookmark-text: #ffffff;
+	--a4-btn-active-bg: #0d9488;
+	--a4-btn-active-border: #14b8a6;
+	--a4-btn-active-text: #ffffff;
+	--sketch-btn-active-bg: rgba(245, 158, 11, 0.18);
+	--sketch-btn-active-border: rgba(245, 158, 11, 0.45);
+	--sketch-btn-active-text: #92400e;
+	--text-primary: #132a25;
+	--text-secondary: #4a6b63;
+	--border-color: rgba(15, 118, 110, 0.16);
+	--code-bg: #eaf4ee;
+	--heading-color: #0f766e;
+	--bg-1: #cde5d8;
+	--bg-2: #e3f2ea;
+	--glow-1: rgba(16, 185, 129, 0.18);
+	--glow-2: rgba(249, 115, 96, 0.14);
+	--grid-line-color: rgba(15, 118, 110, 0.04);
+	--glass-header: #f4faf6;
+	--glass-toolbar: #edf7f1;
+	--glass-doc: #fafdfb;
+	--glass-highlight: rgba(255, 255, 255, 0.95);
+	--btn-edge: rgba(15, 76, 66, 0.18);
+	--btn-surface: #ffffff;
+}
+
+html[data-theme="clay"][data-mode="dark"] {
+	--bg-primary: #12201e;
+	--bg-secondary: #1b2f2c;
+	--bg-sidebar: #162724;
+	--bg-card: #213834;
+	--accent-color: #2dd4bf;
+	--accent-hover: #14b8a6;
+	--clay-coral: #fb7185;
+	--clay-amber: #fbbf24;
+	--clay-cobalt: #60a5fa;
+	--clay-highlight: rgba(255, 255, 255, 0.14);
+	--clay-shade: rgba(0, 0, 0, 0.36);
+	--clay-drop: rgba(0, 0, 0, 0.42);
+	--clay-text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.18), 0 2px 4px rgba(0, 0, 0, 0.55);
+	--selector-bg: rgba(45, 212, 191, 0.18);
+	--selector-border: rgba(45, 212, 191, 0.4);
+	--bookmark-bg: #fb7185;
+	--bookmark-border: #f43f5e;
+	--bookmark-text: #0f172a;
+	--a4-btn-active-bg: #14b8a6;
+	--a4-btn-active-border: #2dd4bf;
+	--a4-btn-active-text: #0f172a;
+	--sketch-btn-active-bg: rgba(251, 191, 36, 0.2);
+	--sketch-btn-active-border: rgba(251, 191, 36, 0.45);
+	--sketch-btn-active-text: #fef08a;
+	--text-primary: #e6f4f1;
+	--text-secondary: #8eb3aa;
+	--border-color: rgba(45, 212, 191, 0.16);
+	--code-bg: #0f1b19;
+	--heading-color: #5eead4;
+	--bg-1: #0e1917;
+	--bg-2: #162623;
+	--glow-1: rgba(45, 212, 191, 0.16);
+	--glow-2: rgba(251, 113, 133, 0.12);
+	--grid-line-color: rgba(255, 255, 255, 0.035);
+	--glass-header: #1b2f2c;
+	--glass-toolbar: #1f3531;
+	--glass-doc: #192b28;
+	--glass-highlight: rgba(255, 255, 255, 0.12);
+	--btn-edge: rgba(0, 0, 0, 0.45);
+	--btn-surface: #253d39;
+}
+
+/* Tactile 3D Claymorphism Surfaces & Squishy Buttons */
+html[data-theme="clay"] {
+	& .top-chrome,
+	& .floating-panel,
+	& .side-rail-btn,
+	& .lang-dropdown,
+	& .theme-dropdown,
+	& .mdv-toast {
+		font-family: var(--theme-font-ui);
+		background: var(--bg-secondary);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-lg);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		box-shadow:
+			0 10px 24px var(--clay-drop),
+			inset 0 4px 7px var(--clay-highlight),
+			inset 0 -5px 9px var(--clay-shade);
+	}
+
+	& .top-chrome button,
+	& .floating-panel button,
+	& .top-chrome select,
+	& .floating-panel select {
+		font-family: var(--theme-font-ui);
+		color: var(--accent-hover);
+		font-weight: 700;
+		letter-spacing: 0.01em;
+		text-shadow: var(--clay-text-shadow);
+		border-radius: var(--radius-sm);
+		box-shadow:
+			0 4px 10px var(--clay-drop),
+			inset 0 2px 3px var(--clay-highlight),
+			inset 0 -3px 4px var(--clay-shade);
+		transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+		&:active {
+			transform: translateY(1.5px);
+			box-shadow:
+				0 2px 4px var(--clay-drop),
+				inset 0 2px 4px var(--clay-shade);
+		}
+	}
+
+	& .top-chrome h1,
+	& .sidebar-header h2,
+	& .toolbar-fieldset legend,
+	& .side-rail-label {
+		color: var(--accent-color);
+		font-weight: 800;
+		letter-spacing: 0.02em;
+		text-shadow: var(--clay-text-shadow);
+	}
+
+	& .top-chrome .mdv-icon,
+	& .floating-panel .mdv-icon,
+	& .side-rail-btn .mdv-icon {
+		filter: drop-shadow(0 1.5px 1px var(--clay-shade));
+	}
+
+	& .scroll-progress-track {
+		margin: 0 14px 8px;
+		width: calc(100% - 28px);
+		height: 8px;
+		border-radius: 999px;
+		background: var(--bg-primary);
+		box-shadow: inset 0 2px 4px var(--clay-shade);
+
+		& .scroll-progress-fill {
+			border-radius: 999px;
+			background: linear-gradient(90deg, var(--accent-color), var(--clay-amber), var(--clay-coral));
+		}
+	}
+
+	& .mobile-dock-notch-bg .mobile-dock-notch-path {
+		fill: var(--bg-secondary);
+		stroke: var(--border-color);
+	}
+
+	& .mobile-dock-orb {
+		background: var(--bg-card);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+		border: 1px solid var(--border-color);
+		box-shadow:
+			0 8px 18px var(--clay-drop),
+			inset 0 3px 5px var(--clay-highlight),
+			inset 0 -4px 6px var(--clay-shade);
+	}
+
+}
+
+html[data-theme="clay"][data-theme-doc="true"] {
+	& .doc-container:not(.a4-view-active),
+	& .doc-container.a4-view-active .a4-page {
+		background: var(--glass-doc);
+		color: var(--text-primary);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-lg);
+		box-shadow:
+			0 14px 32px var(--clay-drop),
+			inset 0 4px 8px var(--clay-highlight),
+			inset 0 -5px 10px var(--clay-shade);
+	}
+}

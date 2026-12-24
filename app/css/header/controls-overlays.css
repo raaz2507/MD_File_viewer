@@ -80,7 +80,7 @@
 .scroll-progress-track {
 	width: 100%;
 	height: var(--progress-track-h);
-	background: var(--border-color);
+	background: color-mix(in srgb, var(--border-color) 28%, transparent);
 	border-radius: var(--radius-none) var(--radius-none) var(--radius-md) var(--radius-md);
 	overflow: hidden;
 
@@ -89,7 +89,7 @@
 		height: 100%;
 		transform: scaleX(0);
 		transform-origin: left center;
-		background: linear-gradient(90deg, var(--accent-color), var(--heading-color));
+		background: linear-gradient(90deg, var(--accent-color), var(--paper-ink-red, var(--heading-color)));
 		transition: transform var(--transition-linear);
 		will-change: transform;
 	}

@@ -1,0 +1,12 @@
+{
+  "tocTitle": "Document Index",
+  "tocSubtitle": "Jump to section",
+  "tocEmpty": "Open a Markdown document to view its Index.",
+  "tocPlainText": "No headings in plain text document.",
+  "statusTitle": "Diagram Status",
+  "statusSubtitle": "Readability & Rotation Check",
+  "printTitle": "Print & PDF",
+  "printSubtitle": "A4 layout & export",
+  "loadingTitle": "Loading document...",
+  "loadingDetail": "Initializing reader..."
+}

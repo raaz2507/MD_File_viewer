@@ -86,8 +86,7 @@ export class MobileNotchDock {
 		if (immediate || this.currentX === null) {
 			this.currentX = targetX;
 			this.pathEl.setAttribute("d", this.buildPath(w, h, targetX, 32));
-			this.orbEl.style.left = `${targetX.toFixed(1)}px`;
-			this.orbEl.style.transform = "translate(-50%, 0)";
+			this.orbEl.style.transform = `translate3d(${(targetX - 22).toFixed(1)}px, 0, 0) scale(1)`;
 			return;
 		}
 
@@ -95,7 +94,7 @@ export class MobileNotchDock {
 		if (Math.abs(targetX - startX) < 1) return;
 
 		if (this.rafId) cancelAnimationFrame(this.rafId);
-		const duration = 320;
+		const duration = 260;
 		const startTime = performance.now();
 
 		const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -103,19 +102,18 @@ export class MobileNotchDock {
 			const raw = Math.min(1, (now - startTime) / duration);
 			const eased = easeOutCubic(raw);
 			const x = startX + (targetX - startX) * eased;
-			const hopY = Math.sin(raw * Math.PI) * -10;
-			const scale = 1 + Math.sin(raw * Math.PI) * 0.08;
+			const hopY = Math.sin(raw * Math.PI) * -8;
+			const scale = 1 + Math.sin(raw * Math.PI) * 0.06;
 
 			this.currentX = x;
 			this.pathEl.setAttribute("d", this.buildPath(w, h, x, 32));
-			this.orbEl.style.left = `${x.toFixed(1)}px`;
-			this.orbEl.style.transform = `translate(-50%, ${hopY.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+			this.orbEl.style.transform = `translate3d(${(x - 22).toFixed(1)}px, ${hopY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
 
 			if (raw < 1) {
 				this.rafId = requestAnimationFrame(step);
 			} else {
 				this.rafId = null;
-				this.orbEl.style.transform = "translate(-50%, 0) scale(1)";
+				this.orbEl.style.transform = `translate3d(${(targetX - 22).toFixed(1)}px, 0, 0) scale(1)`;
 			}
 		};
 		this.rafId = requestAnimationFrame(step);

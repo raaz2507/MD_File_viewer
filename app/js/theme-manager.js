@@ -1,5 +1,6 @@
 import { MDVStorageUtils } from "./core/storage-utils.js";
 import { MDVDomUtils } from "./core/dom-utils.js";
+import { ThemeEngine } from "./core/theme-engine.js";
 
 /**
  * Manages theme, font family, and font size state (SRP).
@@ -10,12 +11,15 @@ export class ThemePreferenceManager {
 		this.onThemeChange = onThemeChange;
 		this.fontSizePct = config.fontSize.defaultPct;
 		this.root = document.documentElement;
-		this.themeKeys = Object.keys(config.themes);
+		this.engine = new ThemeEngine((mermaidTheme) => {
+			if (typeof this.onThemeChange === "function") {
+				this.onThemeChange(mermaidTheme);
+			}
+		});
 	}
 
 	init(elements) {
 		this.elements = elements;
-		const savedTheme = MDVStorageUtils.getItem(this.config.storage?.theme) ?? this.config.defaultTheme;
 		const savedFamily = MDVStorageUtils.getItem(this.config.storage?.fontFamily) ?? this.config.defaultFontFamily;
 		const savedAlign = MDVStorageUtils.getItem(this.config.storage?.textAlign) ?? this.config.defaultTextAlign ?? "left";
 		const savedColorMode = MDVStorageUtils.getItem(this.config.storage?.colorMode) ?? this.config.defaultColorMode ?? "color";
@@ -25,7 +29,10 @@ export class ThemePreferenceManager {
 		const parsedPct = rawSizePct !== null ? Number(rawSizePct) : NaN;
 		const initialSizePct = Number.isFinite(parsedPct) ? parsedPct : this.config.fontSize.defaultPct;
 
-		this.buildThemeSlider(elements.themeSlider, savedTheme);
+		this.engine.init({
+			popoverWrap: elements.themePopoverWrap,
+			modeSlider: elements.themeModeSlider
+		});
 		MDVDomUtils.populateSelect(elements.selectFontFamily, this.config.fontFamilies, (v) => v, savedFamily);
 		if (elements.selectCodeTheme && this.config.codeThemes) {
 			MDVDomUtils.populateSelect(elements.selectCodeTheme, this.config.codeThemes, (v) => v, savedCodeTheme);
@@ -35,7 +42,6 @@ export class ThemePreferenceManager {
 		}
 		this.initFontSizePopover(elements);
 
-		this.applyTheme(savedTheme, false);
 		this.applyFontFamily(savedFamily);
 		this.applyFontSizePct(initialSizePct);
 		this.applyTextAlign(savedAlign);
@@ -44,6 +50,16 @@ export class ThemePreferenceManager {
 		this.applyCodeBg(savedCodeBg);
 		const savedLineNums = MDVStorageUtils.getItem("mdviewer_code_line_numbers") !== "false";
 		this.applyCodeLineNumbers(savedLineNums);
+		const savedCodeWrap = MDVStorageUtils.getItem("mdviewer_code_wrap") === "true";
+		this.applyCodeWrap(savedCodeWrap);
+		const savedLineStart = MDVStorageUtils.getItem("mdviewer_line_num_start") ?? "1";
+		const savedLineFormat = MDVStorageUtils.getItem("mdviewer_line_num_format") ?? "normal";
+		this.applyLineNumConfig(savedLineStart, savedLineFormat, false);
+		const savedLineColor = MDVStorageUtils.getItem("mdviewer_line_num_color") || "";
+		this.applyLineNumColor(savedLineColor);
+		const savedZebra = MDVStorageUtils.getItem("mdviewer_code_zebra") === "true";
+		const savedZebraColor = MDVStorageUtils.getItem("mdviewer_code_zebra_color") || "";
+		this.applyCodeZebra(savedZebra, savedZebraColor);
 		const savedTabSize = MDVStorageUtils.getItem("mdviewer_code_tab_size") || "4";
 		this.applyTabSize(savedTabSize);
 		const savedSoftBreaks = MDVStorageUtils.getItem("mdviewer_soft_breaks") === "true";
@@ -71,6 +87,32 @@ export class ThemePreferenceManager {
 			const current = this.root.dataset.codeLineNumbers !== "false";
 			this.applyCodeLineNumbers(!current);
 		});
+		elements.btnCodeWrap?.addEventListener("click", () => {
+			const current = this.root.dataset.codeWrap === "true";
+			this.applyCodeWrap(!current);
+		});
+		elements.inputLineNumStart?.addEventListener("input", (e) => {
+			this.applyLineNumConfig(e.target.value, this.root.dataset.lineNumFormat || "normal", true);
+		});
+		elements.selectLineNumFormat?.addEventListener("change", (e) => {
+			this.applyLineNumConfig(this.root.dataset.lineNumStart ?? "1", e.target.value, true);
+		});
+		elements.inputLineNumColor?.addEventListener("input", (e) => {
+			this.applyLineNumColor(e.target.value);
+		});
+		elements.btnResetLineNumColor?.addEventListener("click", () => {
+			this.applyLineNumColor("");
+		});
+		elements.btnCodeZebra?.addEventListener("click", () => {
+			const current = this.root.dataset.codeZebra === "true";
+			this.applyCodeZebra(!current, MDVStorageUtils.getItem("mdviewer_code_zebra_color") || "");
+		});
+		elements.inputCodeZebraColor?.addEventListener("input", (e) => {
+			this.applyCodeZebra(true, e.target.value);
+		});
+		elements.btnResetCodeZebra?.addEventListener("click", () => {
+			this.applyCodeZebra(this.root.dataset.codeZebra === "true", "");
+		});
 		elements.tabSizeSlider?.querySelectorAll(".view-mode-btn").forEach((btn) => {
 			btn.addEventListener("click", () => this.applyTabSize(btn.dataset.tabSize || "4"));
 		});
@@ -94,28 +136,72 @@ export class ThemePreferenceManager {
 		document.dispatchEvent(new CustomEvent("mdviewer:tab-size-change", { detail: { tabSize: Number(size) } }));
 	}
 
-	applySoftBreaks(enabled, notify = false) {
+	syncSwitchControl(btn, datasetKey, storageKey, enabled) {
 		const val = Boolean(enabled);
-		this.root.dataset.softBreaks = val ? "true" : "false";
-		MDVStorageUtils.setItem("mdviewer_soft_breaks", val ? "true" : "false");
-		const btn = this.elements?.btnSoftBreaks;
+		this.root.dataset[datasetKey] = val ? "true" : "false";
+		MDVStorageUtils.setItem(storageKey, val ? "true" : "false");
 		if (btn) {
 			btn.classList.toggle("active", val);
 			btn.setAttribute("aria-pressed", String(val));
 		}
+		return val;
+	}
+
+	applySoftBreaks(enabled, notify = false) {
+		this.syncSwitchControl(this.elements?.btnSoftBreaks, "softBreaks", "mdviewer_soft_breaks", enabled);
 		if (notify) {
 			document.dispatchEvent(new CustomEvent("mdviewer:marked-option-change"));
 		}
 	}
 
 	applyCodeLineNumbers(show) {
-		const enabled = Boolean(show);
-		this.root.dataset.codeLineNumbers = enabled ? "true" : "false";
-		MDVStorageUtils.setItem("mdviewer_code_line_numbers", enabled ? "true" : "false");
-		const btn = this.elements?.btnCodeLineNumbers;
-		if (btn) {
-			btn.classList.toggle("active", enabled);
-			btn.setAttribute("aria-pressed", String(enabled));
+		this.syncSwitchControl(this.elements?.btnCodeLineNumbers, "codeLineNumbers", "mdviewer_code_line_numbers", show);
+	}
+
+	applyCodeWrap(enabled) {
+		this.syncSwitchControl(this.elements?.btnCodeWrap, "codeWrap", "mdviewer_code_wrap", enabled);
+	}
+
+	applyLineNumConfig(startVal, formatVal, notify = true) {
+		const startNum = Math.max(0, Math.floor(Number(startVal) || 0));
+		const fmt = ["normal", "pad3", "auto"].includes(formatVal) ? formatVal : "normal";
+		this.root.dataset.lineNumStart = String(startNum);
+		this.root.dataset.lineNumFormat = fmt;
+		MDVStorageUtils.setItem("mdviewer_line_num_start", String(startNum));
+		MDVStorageUtils.setItem("mdviewer_line_num_format", fmt);
+		if (this.elements?.inputLineNumStart) this.elements.inputLineNumStart.value = String(startNum);
+		if (this.elements?.selectLineNumFormat) this.elements.selectLineNumFormat.value = fmt;
+		if (notify) document.dispatchEvent(new CustomEvent("mdviewer:line-num-format-change"));
+	}
+
+	applyLineNumColor(hexColor) {
+		const color = typeof hexColor === "string" && /^#[0-9a-f]{6}$/i.test(hexColor) ? hexColor : "";
+		if (color) {
+			this.root.style.setProperty("--code-line-num-color", color);
+			MDVStorageUtils.setItem("mdviewer_line_num_color", color);
+			if (this.elements?.inputLineNumColor) this.elements.inputLineNumColor.value = color;
+		} else {
+			this.root.style.removeProperty("--code-line-num-color");
+			MDVStorageUtils.removeItem?.("mdviewer_line_num_color");
+			try { localStorage.removeItem("mdviewer_line_num_color"); } catch {}
+			if (this.elements?.inputLineNumColor) this.elements.inputLineNumColor.value = "#94a3b8";
+		}
+	}
+
+	applyCodeZebra(enabled, hexColor) {
+		this.syncSwitchControl(this.elements?.btnCodeZebra, "codeZebra", "mdviewer_code_zebra", enabled);
+		const color = typeof hexColor === "string" && /^#[0-9a-f]{6}$/i.test(hexColor) ? hexColor : "";
+		if (color) {
+			const r = parseInt(color.slice(1, 3), 16);
+			const g = parseInt(color.slice(3, 5), 16);
+			const b = parseInt(color.slice(5, 7), 16);
+			this.root.style.setProperty("--code-zebra-bg", `rgba(${r}, ${g}, ${b}, 0.14)`);
+			MDVStorageUtils.setItem("mdviewer_code_zebra_color", color);
+			if (this.elements?.inputCodeZebraColor) this.elements.inputCodeZebraColor.value = color;
+		} else {
+			this.root.style.removeProperty("--code-zebra-bg");
+			try { localStorage.removeItem("mdviewer_code_zebra_color"); } catch {}
+			if (this.elements?.inputCodeZebraColor) this.elements.inputCodeZebraColor.value = "#6366f1";
 		}
 	}
 
@@ -136,7 +222,11 @@ export class ThemePreferenceManager {
 			btn.className = "theme-slider-btn";
 			btn.dataset.theme = key;
 			btn.title = theme.label;
-			btn.textContent = theme.short ?? theme.label;
+			if (theme.icon) {
+				btn.innerHTML = `<span class="mdv-icon mdv-icon--${theme.icon}" aria-hidden="true"></span>`;
+			} else {
+				btn.textContent = theme.short ?? theme.label;
+			}
 			btn.setAttribute("role", "radio");
 			btn.setAttribute("aria-checked", String(key === selectedKey));
 			btn.addEventListener("click", () => this.applyTheme(key, true));
@@ -162,12 +252,19 @@ export class ThemePreferenceManager {
 
 		btnFontSizeToggle?.addEventListener("click", (e) => {
 			e.stopPropagation();
-			setOpen(!fontSizeDropdown?.classList.contains("open"));
+			const nextOpen = !fontSizeDropdown?.classList.contains("open");
+			if (nextOpen) {
+				document.dispatchEvent(new CustomEvent("mdviewer:close-popovers", { detail: { source: "fontsize" } }));
+			}
+			setOpen(nextOpen);
 		});
 
 		btnFontReset?.addEventListener("click", () => this.applyFontSizePct(defaultPct));
 
-		document.addEventListener("click", (e) => {
+		document.addEventListener("mdviewer:close-popovers", (e) => {
+			if (e.detail?.source !== "fontsize") setOpen(false);
+		});
+		document.addEventListener("pointerdown", (e) => {
 			if (fontSizePopoverWrap && !fontSizePopoverWrap.contains(e.target)) {
 				setOpen(false);
 			}
@@ -178,23 +275,12 @@ export class ThemePreferenceManager {
 	}
 
 	applyTheme(themeKey, notify = true) {
-		const theme = this.config.themes[themeKey] ? themeKey : this.config.defaultTheme;
-		this.root.dataset.theme = theme;
-		const idx = Math.max(0, this.themeKeys.indexOf(theme));
-		if (this.themeThumb) {
-			this.themeThumb.style.transform = `translateX(${idx * 100}%)`;
-		}
-		this.elements?.themeSlider?.querySelectorAll(".theme-slider-btn").forEach((btn) => {
-			btn.setAttribute("aria-checked", String(btn.dataset.theme === theme));
-		});
-		MDVStorageUtils.setItem(this.config.storage?.theme, theme);
-		if (notify && typeof this.onThemeChange === "function") {
-			this.onThemeChange(this.getMermaidTheme(theme));
-		}
+		this.engine.setTheme(themeKey);
+		if (!notify) return;
 	}
 
-	getMermaidTheme(themeKey = this.root.dataset.theme) {
-		return this.config.themes[themeKey]?.mermaidTheme ?? "dark";
+	getMermaidTheme() {
+		return this.engine.getMermaidTheme();
 	}
 
 	applyFontFamily(familyKey) {

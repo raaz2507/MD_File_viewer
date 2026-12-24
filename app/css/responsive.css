@@ -164,17 +164,18 @@
 	.floating-panel,
 	.floating-panel.floating-panel--left {
 		top: auto;
-		bottom: 92px;
+		bottom: calc(96px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
 		left: var(--space-4);
 		right: var(--space-4);
 		width: calc(100vw - var(--space-8));
-		max-height: calc(100vh - 170px);
+		max-height: calc(100dvh - 180px - max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
 		border-radius: var(--radius-lg);
 		background: color-mix(in srgb, var(--bg-primary) 95%, transparent);
-		transform: translateY(20px);
+		transform: translate3d(0, 20px, 0);
+		will-change: transform, opacity;
 
 		&.open {
-			transform: translateY(0);
+			transform: translate3d(0, 0, 0);
 		}
 	}
 
@@ -203,7 +204,6 @@
 		height: 100%;
 		pointer-events: none;
 		z-index: 1;
-		filter: drop-shadow(0 -4px 14px rgba(0, 0, 0, 0.14));
 
 		& .mobile-dock-notch-path {
 			fill: var(--bg-primary);
@@ -216,23 +216,24 @@
 		display: block;
 		position: absolute;
 		top: -21px;
-		left: 50%;
+		left: 0;
 		width: 44px;
 		height: 44px;
 		border-radius: 50%;
 		background:
 			radial-gradient(circle at 30% 25%, var(--glass-highlight), transparent 62%),
-			color-mix(in srgb, var(--bg-primary) 58%, transparent);
-		backdrop-filter: blur(14px) saturate(180%);
-		-webkit-backdrop-filter: blur(14px) saturate(180%);
-		border: 1px solid color-mix(in srgb, var(--glass-highlight) 70%, var(--border-color));
+			var(--bg-card);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+		border: 1.5px solid var(--border-color);
 		box-shadow:
-			0 8px 20px rgba(0, 0, 0, 0.14),
+			0 6px 16px rgba(0, 0, 0, 0.16),
 			inset 0 1px 2px var(--glass-highlight);
 		pointer-events: none;
 		z-index: 2;
 		opacity: 0;
-		transition: opacity 0.2s ease;
+		will-change: transform, opacity;
+		transition: opacity 0.18s ease;
 	}
 
 	.mobile-bottom-dock.has-active-orb .mobile-dock-orb {
@@ -248,6 +249,9 @@
 		& .side-rail-btn {
 			position: relative;
 			z-index: 3;
+			display: flex;
+			align-items: center;
+			justify-content: center;
 			width: 100%;
 			height: 100%;
 			padding: 0;
@@ -263,18 +267,23 @@
 			}
 
 			& .side-rail-icon {
+				display: block;
 				width: 19px;
 				height: 19px;
+				vertical-align: 0;
+				will-change: transform;
 			}
 
 			&.active {
 				background: transparent;
 				border-color: transparent;
 				box-shadow: none;
+				color: var(--accent-color);
 
 				& .side-rail-icon {
-					transform: translateY(-30px) scale(1.12);
+					transform: translate3d(0, -31px, 0) scale(1.08);
 					opacity: 1;
+					color: var(--accent-color);
 				}
 			}
 

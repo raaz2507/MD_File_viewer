@@ -1,0 +1,14 @@
+{
+  "legend": "PDF",
+  "invert": "इनवर्ट",
+  "fitTitle": "चौड़ाई फ़िट करें",
+  "zoomInTitle": "ज़ूम इन",
+  "zoomOutTitle": "ज़ूम आउट",
+  "invertTitle": "डार्क रीडिंग के लिए PDF कलर इनवर्ट करें",
+  "pageLabel": "पेज {page} / {total}",
+  "loadingTitle": "{name} खुल रही है...",
+  "loadingDetail": "PDF डेटा तैयार हो रहा है...",
+  "errorTitle": "PDF नहीं खुल सकी",
+  "errorUnsupported": "यह PDF डेटा फ़ॉर्मेट सपोर्टेड नहीं है।",
+  "errorInvalid": "फ़ाइल खराब है या सपोर्टेड PDF नहीं है।"
+}

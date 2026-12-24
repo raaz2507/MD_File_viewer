@@ -1,0 +1,18 @@
+{
+  "panelTitle": "Editor Controls",
+  "panelSubtitle": "Format, Insert & Replace",
+  "docLegend": "Document",
+  "newFile": "New File",
+  "undo": "Undo",
+  "redo": "Redo",
+  "formatLegend": "Format",
+  "insertLegend": "Insert Block",
+  "replaceLegend": "Find & Replace",
+  "findPlaceholder": "Find text...",
+  "replacePlaceholder": "Replace with...",
+  "replace": "Replace",
+  "replaceAll": "Replace All",
+  "optionsLegend": "Options",
+  "syncScroll": "Sync Scroll",
+  "wordWrap": "Word Wrap"
+}

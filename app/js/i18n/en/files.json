@@ -1,0 +1,14 @@
+{
+  "panelTitle": "Files & Workspace",
+  "panelSubtitle": "Open or switch documents",
+  "btnFiles": "Files",
+  "btnFolder": "Folder",
+  "btnRefreshTitle": "Refresh Saved Folder",
+  "emptyHint": "Click Files or Folder above, or drag & drop any supported files anywhere.",
+  "noSupportedFound": "No supported files found in the selected folder.",
+  "folderEmpty": "No supported files found in \"{folder}\".",
+  "folderLoaded": "Loaded {count} files from {folder}",
+  "refreshingFolder": "Refreshing folder...",
+  "removedFromList": "Removed \"{name}\" from list",
+  "removeTitle": "Remove from list (does not delete file)"
+}

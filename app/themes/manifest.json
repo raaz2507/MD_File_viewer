@@ -1,0 +1,67 @@
+{
+	"version": "1.0.0",
+	"defaultTheme": "classic",
+	"defaultMode": "auto",
+	"themes": [
+		{
+			"id": "classic",
+			"name": "Classic Glass",
+			"badge": "Translucent",
+			"description": "Consistent frosted glass surfaces with crisp backdrop blur across the entire UI.",
+			"preview": {
+				"light": "#eef2ff",
+				"dark": "#12151e",
+				"accent": "#6366f1"
+			},
+			"mermaid": {
+				"light": "default",
+				"dark": "dark"
+			}
+		},
+		{
+			"id": "paper",
+			"name": "Paper & Ink",
+			"badge": "Editorial",
+			"description": "Tactile cotton paper & charcoal sketchpad with fountain-pen ink & serif typography.",
+			"preview": {
+				"light": "#f7f1e3",
+				"dark": "#1c1917",
+				"accent": "#1d4ed8"
+			},
+			"mermaid": {
+				"light": "neutral",
+				"dark": "dark"
+			}
+		},
+		{
+			"id": "clay",
+			"name": "Soft Clay",
+			"badge": "3D Clay",
+			"description": "Puffy 3D claymorphism surfaces in mint-sage, coral, amber & cobalt.",
+			"preview": {
+				"light": "#d7eadf",
+				"dark": "#12201e",
+				"accent": "#0d9488"
+			},
+			"mermaid": {
+				"light": "default",
+				"dark": "dark"
+			}
+		},
+		{
+			"id": "retro-8bit",
+			"name": "8-Bit Spellbook",
+			"badge": "Pixel RPG",
+			"description": "Crisp 8-bit pixel borders, spellbook parchment & custom pixel-art icons.",
+			"preview": {
+				"light": "#f6c28b",
+				"dark": "#14111c",
+				"accent": "#c1121f"
+			},
+			"mermaid": {
+				"light": "neutral",
+				"dark": "dark"
+			}
+		}
+	]
+}

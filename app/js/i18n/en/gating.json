@@ -1,0 +1,15 @@
+{
+  "splitEditPdf": "Split and Edit modes are disabled for PDFs — available only for Markdown and Code files.",
+  "savePdf": "PDF files cannot be edited or saved in the reader.",
+  "editorPdf": "The editor is available only for Markdown and Code files.",
+  "diagramStatus": "Diagram Status is available only for Markdown and Mermaid files.",
+  "printPdf": "Print and A4 export are for Markdown and Code files — PDFs are already paginated.",
+  "textPdf": "Text formatting options are not applicable to PDF documents.",
+  "codePdf": "Code settings are available only for Markdown and Code files.",
+  "docLayout": "Diagram layout import/export is available only for Markdown and Mermaid files.",
+  "diagrams": "Mermaid diagram controls are available only for Markdown and Mermaid files.",
+  "pageViewPdf": "Web / A4 page view is available only for Markdown and Code files.",
+  "textAlign": "Text alignment is available only for Markdown documents.",
+  "softBreaks": "Soft Breaks is available only for Markdown documents.",
+  "fallback": "This option is not available for the current file format."
+}

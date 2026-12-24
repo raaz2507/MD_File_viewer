@@ -1,0 +1,52 @@
+/* Mono-shade external SVG icon system via CSS mask-image (theme-aware currentColor) */
+.mdv-icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	min-width: 1em;
+	vertical-align: -0.15em;
+	background-color: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+	flex-shrink: 0;
+}
+
+.mdv-icon--lg {
+	width: 1.25em;
+	height: 1.25em;
+	min-width: 1.25em;
+}
+
+.mdv-icon--file-text { -webkit-mask-image: url("../../assets/icons/file-text.svg"); mask-image: url("../../assets/icons/file-text.svg"); }
+.mdv-icon--file-pdf { -webkit-mask-image: url("../../assets/icons/file-pdf.svg"); mask-image: url("../../assets/icons/file-pdf.svg"); }
+.mdv-icon--folder { -webkit-mask-image: url("../../assets/icons/folder.svg"); mask-image: url("../../assets/icons/folder.svg"); }
+.mdv-icon--refresh { -webkit-mask-image: url("../../assets/icons/refresh.svg"); mask-image: url("../../assets/icons/refresh.svg"); }
+.mdv-icon--save { -webkit-mask-image: url("../../assets/icons/save.svg"); mask-image: url("../../assets/icons/save.svg"); }
+.mdv-icon--trash { -webkit-mask-image: url("../../assets/icons/trash.svg"); mask-image: url("../../assets/icons/trash.svg"); }
+.mdv-icon--edit { -webkit-mask-image: url("../../assets/icons/edit.svg"); mask-image: url("../../assets/icons/edit.svg"); }
+.mdv-icon--palette { -webkit-mask-image: url("../../assets/icons/palette.svg"); mask-image: url("../../assets/icons/palette.svg"); }
+.mdv-icon--font-size { -webkit-mask-image: url("../../assets/icons/font-size.svg"); mask-image: url("../../assets/icons/font-size.svg"); }
+.mdv-icon--globe { -webkit-mask-image: url("../../assets/icons/globe.svg"); mask-image: url("../../assets/icons/globe.svg"); }
+.mdv-icon--align-left { -webkit-mask-image: url("../../assets/icons/align-left.svg"); mask-image: url("../../assets/icons/align-left.svg"); }
+.mdv-icon--align-center { -webkit-mask-image: url("../../assets/icons/align-center.svg"); mask-image: url("../../assets/icons/align-center.svg"); }
+.mdv-icon--align-right { -webkit-mask-image: url("../../assets/icons/align-right.svg"); mask-image: url("../../assets/icons/align-right.svg"); }
+.mdv-icon--align-justify { -webkit-mask-image: url("../../assets/icons/align-justify.svg"); mask-image: url("../../assets/icons/align-justify.svg"); }
+.mdv-icon--sun { -webkit-mask-image: url("../../assets/icons/sun.svg"); mask-image: url("../../assets/icons/sun.svg"); }
+.mdv-icon--moon { -webkit-mask-image: url("../../assets/icons/moon.svg"); mask-image: url("../../assets/icons/moon.svg"); }
+.mdv-icon--scroll { -webkit-mask-image: url("../../assets/icons/scroll.svg"); mask-image: url("../../assets/icons/scroll.svg"); }
+.mdv-icon--sparkles { -webkit-mask-image: url("../../assets/icons/sparkles.svg"); mask-image: url("../../assets/icons/sparkles.svg"); }
+.mdv-icon--hash { -webkit-mask-image: url("../../assets/icons/hash.svg"); mask-image: url("../../assets/icons/hash.svg"); }
+.mdv-icon--wrap-text { -webkit-mask-image: url("../../assets/icons/wrap-text.svg"); mask-image: url("../../assets/icons/wrap-text.svg"); }
+.mdv-icon--layers { -webkit-mask-image: url("../../assets/icons/layers.svg"); mask-image: url("../../assets/icons/layers.svg"); }
+.mdv-icon--sliders { -webkit-mask-image: url("../../assets/icons/sliders.svg"); mask-image: url("../../assets/icons/sliders.svg"); }
+.mdv-icon--copy { -webkit-mask-image: url("../../assets/icons/copy.svg"); mask-image: url("../../assets/icons/copy.svg"); }
+.mdv-icon--check { -webkit-mask-image: url("../../assets/icons/check.svg"); mask-image: url("../../assets/icons/check.svg"); }
+.mdv-icon--fit { -webkit-mask-image: url("../../assets/icons/fit.svg"); mask-image: url("../../assets/icons/fit.svg"); }
+.mdv-icon--undo { -webkit-mask-image: url("../../assets/icons/undo.svg"); mask-image: url("../../assets/icons/undo.svg"); }
+.mdv-icon--redo { -webkit-mask-image: url("../../assets/icons/redo.svg"); mask-image: url("../../assets/icons/redo.svg"); }
+.mdv-icon--clock { -webkit-mask-image: url("../../assets/icons/clock.svg"); mask-image: url("../../assets/icons/clock.svg"); }
+.mdv-icon--close { -webkit-mask-image: url("../../assets/icons/close.svg"); mask-image: url("../../assets/icons/close.svg"); }

@@ -1,12 +1,17 @@
 import { MDViewerConfig } from "./config.js";
 import { MDVStorageUtils } from "./core/storage-utils.js";
 import { MDVDomUtils } from "./core/dom-utils.js";
+import { FormatGatingController } from "./core/format-gating.js";
+import { I18n } from "./core/i18n.js";
+import { LoadingStatusCard } from "./core/loading-status.js";
 import { MediaResizer } from "./core/media-resizer.js";
 import { DocumentStorageManager } from "./storage-manager.js";
 import { MarkdownEnhancer } from "./markdown-enhancer.js";
 import { DocSearchController } from "./markdown/doc-search.js";
 import { LiveMarkdownEditor } from "./markdown/live-editor.js";
 import { MarkdownPreprocessor } from "./markdown/markdown-preprocessor.js";
+import { DocumentFormatter } from "./markdown/document-formatter.js";
+import { PdfViewerController } from "./markdown/pdf-viewer.js";
 import { HtmlSanitizer } from "./markdown/html-sanitizer.js";
 import { TaskListEditor } from "./markdown/task-list-editor.js";
 import { MarkdownTocBuilder } from "./markdown/toc-builder.js";
@@ -29,6 +34,7 @@ export class MarkdownViewerApp {
 		this.hasUnsavedChanges = false;
 		this.storageManager = new DocumentStorageManager(config);
 		this.markdownEnhancer = new MarkdownEnhancer(config.diagram);
+		this.pdfViewer = new PdfViewerController();
 		this.docSearch = new DocSearchController();
 		this.liveEditor = new LiveMarkdownEditor({
 			onContentChange: (newText) => this.handleEditorChange(newText),
@@ -45,7 +51,14 @@ export class MarkdownViewerApp {
 		});
 		this.diagramSettings = new DiagramSettingsController(this.diagramEngine, this.themeManager);
 		this.fileManager = new FileNavigationManager(config, (fileName, content, fileIndex = 0) => {
-			this.elements.currentFileIcon.textContent = "📄";
+			if (content instanceof Uint8Array || fileName.toLowerCase().endsWith(".pdf")) {
+				this.panelManager?.open(null);
+				void this.renderPdf(fileName, content);
+				return;
+			}
+			this.setDocType("markdown");
+			this.elements.currentFileIcon.className = "mdv-icon mdv-icon--file-text";
+			this.elements.currentFileIcon.textContent = "";
 			this.elements.currentFileTitle.textContent = fileName;
 			this.setUnsavedChanges(false);
 			this.storageManager.saveLastDocument(fileName, content, fileIndex);
@@ -64,6 +77,7 @@ export class MarkdownViewerApp {
 		}
 
 		this.elements = this.collectElements();
+		I18n.init(document.getElementById("lang-popover-wrap"));
 		this.themeManager.init(this.elements);
 		this.diagramSettings.init(this.elements, () => ({
 			hasDocument: Boolean(this.currentMarkdown),
@@ -83,6 +97,7 @@ export class MarkdownViewerApp {
 		);
 
 		this.bindGlobalActions();
+		FormatGatingController.bindDisabledClickToast();
 		if (window.innerWidth > 768) {
 			this.panelManager.open("controls");
 		} else {
@@ -94,15 +109,114 @@ export class MarkdownViewerApp {
 				if (!handle) return;
 				const file = await handle.getFile();
 				const content = await file.text();
-				this.elements.currentFileIcon.textContent = "📄";
-				this.elements.currentFileTitle.textContent = file.name;
-				this.setUnsavedChanges(false);
-				this.storageManager.saveLastDocument(file.name, content, 0);
-				if (this.elements.docScrollArea) this.elements.docScrollArea.scrollTop = 0;
-				await this.renderMarkdown(content);
+				this.openExternalContent(file.name, content);
 			});
 		}
-		void this.restoreLastDocument();
+
+		window.addEventListener("mdviewer:open-external-file", (e) => {
+			const { name, content, isBase64 } = e.detail || {};
+			if (typeof content === "string") {
+				this.openExternalContent(name || "document.md", content, Boolean(isBase64));
+			}
+		});
+
+		const pendingRaw = window.AndroidFileBridge?.consumePendingFile?.();
+		let openedFromAndroid = false;
+		if (pendingRaw) {
+			try {
+				const parsed = JSON.parse(pendingRaw);
+				if (typeof parsed?.content === "string") {
+					this.openExternalContent(parsed.name || "document.md", parsed.content, Boolean(parsed.isBase64));
+					openedFromAndroid = true;
+				}
+			} catch {
+				// Ignore malformed bridge payload.
+			}
+		}
+
+		if (!openedFromAndroid) {
+			void this.restoreLastDocument();
+		}
+	}
+
+	setDocType(type) {
+		document.documentElement.dataset.docType = type;
+		if (type === "pdf") {
+			this.liveEditor.setWorkspaceMode("view");
+			if (this.elements?.btnSaveDoc) this.elements.btnSaveDoc.disabled = true;
+			const openPanel = document.querySelector(".floating-panel.open");
+			if (openPanel && ["editor-panel", "diagram-status-panel", "print-control-panel"].includes(openPanel.id)) {
+				this.panelManager?.open(null);
+			}
+		}
+		FormatGatingController.apply(type);
+	}
+
+	openExternalContent(fileName, content, isBase64 = false) {
+		const name = fileName || "document.md";
+		if (isBase64 || name.toLowerCase().endsWith(".pdf")) {
+			void this.renderPdf(name, content);
+			return;
+		}
+		this.setDocType("markdown");
+		this.elements.currentFileIcon.className = "mdv-icon mdv-icon--file-text";
+		this.elements.currentFileIcon.textContent = "";
+		this.elements.currentFileTitle.textContent = name;
+		this.setUnsavedChanges(false);
+		this.storageManager.saveLastDocument(name, content, 0);
+		if (this.elements.docScrollArea) this.elements.docScrollArea.scrollTop = 0;
+		void this.renderMarkdown(content);
+	}
+
+	async renderPdf(fileName, bytesOrBase64) {
+		this.setDocType("pdf");
+		this.currentMarkdown = "";
+		this.setUnsavedChanges(false);
+		this.elements.currentFileIcon.className = "mdv-icon mdv-icon--file-pdf";
+		this.elements.currentFileIcon.textContent = "";
+		this.elements.currentFileTitle.textContent = fileName || "document.pdf";
+		if (this.elements.docScrollArea) this.elements.docScrollArea.scrollTop = 0;
+
+		const { docContainer, tocList, docStatsPill } = this.elements;
+		LoadingStatusCard.show(docContainer, {
+			title: `Opening ${fileName || "PDF"}...`,
+			detail: "Preparing PDF data...",
+			percent: 10
+		});
+
+		let bytes;
+		if (bytesOrBase64 instanceof Uint8Array) {
+			bytes = bytesOrBase64;
+		} else if (typeof bytesOrBase64 === "string") {
+			bytes = MDVDomUtils.base64ToUint8Array(bytesOrBase64);
+		} else {
+			LoadingStatusCard.showError(docContainer, {
+				title: "Could Not Open PDF",
+				detail: "Unsupported PDF data format."
+			});
+			return;
+		}
+
+		try {
+			await this.pdfViewer.render(
+				bytes,
+				docContainer,
+				tocList,
+				({ pages }) => {
+					if (docStatsPill) {
+						docStatsPill.innerHTML = `<span class="mdv-icon mdv-icon--file-pdf" aria-hidden="true"></span><span>${pages} ${pages === 1 ? "page" : "pages"}</span><span>·</span><span>PDF View</span>`;
+					}
+				},
+				(percent, detail) => {
+					LoadingStatusCard.update(docContainer, { detail, percent });
+				}
+			);
+		} catch (err) {
+			LoadingStatusCard.showError(docContainer, {
+				title: "Could Not Open PDF",
+				detail: err?.message || "Invalid or unsupported PDF file."
+			});
+		}
 	}
 
 	collectElements() {
@@ -195,11 +309,20 @@ export class MarkdownViewerApp {
 			printPageNumbers: byId("print-page-numbers"),
 			btnPrintExecute: byId("btn-print-execute"),
 			btnPrintClose: byId("btn-print-close"),
-			themeSlider: byId("theme-slider"),
+			themePopoverWrap: byId("theme-popover-wrap"),
+			themeModeSlider: byId("theme-mode-slider"),
 			colorModeSlider: byId("color-mode-slider"),
 			selectCodeTheme: byId("select-code-theme"),
 			selectCodeBg: byId("select-code-bg"),
 			btnCodeLineNumbers: byId("btn-code-line-numbers"),
+			btnCodeWrap: byId("btn-code-wrap"),
+			inputLineNumStart: byId("input-line-num-start"),
+			selectLineNumFormat: byId("select-line-num-format"),
+			inputLineNumColor: byId("input-line-num-color"),
+			btnResetLineNumColor: byId("btn-reset-line-num-color"),
+			btnCodeZebra: byId("btn-code-zebra"),
+			inputCodeZebraColor: byId("input-code-zebra-color"),
+			btnResetCodeZebra: byId("btn-reset-code-zebra"),
 			tabSizeSlider: byId("tab-size-slider"),
 			btnSoftBreaks: byId("btn-soft-breaks"),
 			selectFontFamily: byId("select-font-family"),
@@ -526,7 +649,18 @@ export class MarkdownViewerApp {
 		const { scrollTop, scrollHeight, clientHeight } = docScrollArea;
 		const maxScroll = scrollHeight - clientHeight;
 		const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)) : 0;
-		if (scrollProgressFill) scrollProgressFill.style.transform = `scaleX(${pct / 100})`;
+		if (scrollProgressFill) {
+			scrollProgressFill.style.transform = `scaleX(${pct / 100})`;
+			scrollProgressFill.style.setProperty("--scroll-pct", `${pct}%`);
+			const track = scrollProgressFill.parentElement;
+			if (track) {
+				track.classList.add("is-scrolling");
+				clearTimeout(track._scrollSloshTimer);
+				track._scrollSloshTimer = setTimeout(() => {
+					track.classList.remove("is-scrolling");
+				}, 260);
+			}
+		}
 		if (btnScrollTop) {
 			btnScrollTop.style.setProperty("--scroll-pct", `${pct}%`);
 			btnScrollTop.classList.toggle("visible", scrollTop > 200);
@@ -538,6 +672,8 @@ export class MarkdownViewerApp {
 	}
 
 	async renderMarkdown(markdownText, { forceRenderDiagrams = false } = {}) {
+		this.setDocType("markdown");
+		void this.pdfViewer?.destroyActive();
 		this.currentMarkdown = markdownText;
 		this.liveEditor.setValue(markdownText);
 		this.updateDocStats(markdownText);
@@ -545,7 +681,22 @@ export class MarkdownViewerApp {
 		const prevScrollTop = docScrollArea ? docScrollArea.scrollTop : 0;
 
 		try {
-			const pre = MarkdownPreprocessor.preprocessMarkdown(markdownText);
+			const activeName = this.elements?.currentFileTitle?.textContent || "";
+			const formatted = DocumentFormatter.format(activeName, markdownText);
+			const docType = formatted.kind === "code" ? "code" : formatted.kind === "text" ? "text" : "markdown";
+			this.setDocType(docType);
+
+			if (formatted.kind === "text") {
+				docContainer.innerHTML = formatted.html;
+				this.markdownEnhancer.codeBlockEnhancer.enhance(docContainer);
+				if (tocList) {
+					tocList.innerHTML = `<div class="nav-empty-hint">${I18n.t("dialogs.tocPlainText")}</div>`;
+				}
+				if (docScrollArea && prevScrollTop > 0) docScrollArea.scrollTop = prevScrollTop;
+				return;
+			}
+
+			const pre = MarkdownPreprocessor.preprocessMarkdown(formatted.markdown);
 			const softBreaks = document.documentElement.dataset.softBreaks === "true";
 			const rawHtml = marked.parse(pre.markdown, { breaks: softBreaks });
 

@@ -1,10 +1,31 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-font-size="medium">
+<html lang="en" data-theme="classic" data-mode="dark" data-font-size="medium">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#6366f1">
-    <title>Universal Markdown & Diagram Reader</title>
+    <title>Universal Markdown &amp; Diagram Reader</title>
+    <meta name="description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
+
+    <!-- Open Graph / WhatsApp / Telegram Link Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Markdown Reader">
+    <meta property="og:url" content="https://raaz2507.github.io/MD_File_viewer/">
+    <meta property="og:title" content="Markdown Reader — Read More. Anywhere.">
+    <meta property="og:description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
+    <meta property="og:image" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
+    <meta property="og:image:secure_url" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Markdown Reader — Read More. Anywhere.">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Markdown Reader — Read More. Anywhere.">
+    <meta name="twitter:description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
+    <meta name="twitter:image" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
+
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,7 +34,13 @@
             try {
                 var root = document.documentElement;
                 var theme = localStorage.getItem("mdviewer_theme");
-                if (theme) root.setAttribute("data-theme", theme);
+                if (theme === "classic" || theme === "paper" || theme === "clay" || theme === "retro-8bit") root.setAttribute("data-theme", theme);
+                var modePref = localStorage.getItem("mdviewer_theme_mode") || "auto";
+                var resolved = (modePref === "light" || modePref === "dark")
+                    ? modePref
+                    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                root.setAttribute("data-mode", resolved);
+                root.setAttribute("data-mode-pref", modePref);
                 var font = localStorage.getItem("mdviewer_font_family");
                 if (font) root.setAttribute("data-font-family", font);
                 var look = localStorage.getItem("mdv_mermaid_style") || localStorage.getItem("mdv_mermaid_look");
@@ -46,25 +73,26 @@
         <aside class="floating-panel floating-panel--left" id="sidebar" aria-hidden="true">
             <div class="sidebar-header">
                 <div class="header-title">
-                    <h2>Files &amp; Workspace</h2>
-                    <p>Open or switch documents</p>
+                    <h2 data-i18n="files.panelTitle">Files &amp; Workspace</h2>
+                    <p data-i18n="files.panelSubtitle">Open or switch documents</p>
                 </div>
-                <button id="btn-collapse-sidebar" title="Close Files Panel (Ctrl+B / Esc)">✕</button>
+                <button id="btn-collapse-sidebar" title="Close Files Panel (Ctrl+B / Esc)"><span class="mdv-icon mdv-icon--close" aria-hidden="true"></span></button>
             </div>
 
             <div class="universal-picker-box">
-                <input type="file" id="universal-file-input" accept=".md,.markdown,.txt" multiple style="display: none;">
+                <input type="file" id="universal-file-input" accept=".md,.markdown,.txt,.log,.mmd,.mermaid,.json,.csv,.tsv,.yaml,.yml,.xml,.html,.htm,.css,.js,.mjs,.cjs,.ts,.py,.sql,.sh,.ps1,.bat,.java,.kt,.c,.cpp,.go,.rs,.ini,.conf,.pdf,application/pdf" multiple style="display: none;">
                 <input type="file" id="universal-folder-input" webkitdirectory directory style="display: none;">
                 <div class="picker-btn-group">
-                    <button id="btn-open-external-file" class="btn-picker" title="Open single or multiple MD files">📄 Files</button>
-                    <button id="btn-open-external-folder" class="btn-picker" title="Open entire folder of MD files">📂 Folder</button>
+                    <button id="btn-open-external-file" class="btn-picker" title="Open single or multiple files"><span class="mdv-icon mdv-icon--file-text" aria-hidden="true"></span> <span data-i18n="files.btnFiles">Files</span></button>
+                    <button id="btn-open-external-folder" class="btn-picker" title="Open entire folder of files"><span class="mdv-icon mdv-icon--folder" aria-hidden="true"></span> <span data-i18n="files.btnFolder">Folder</span></button>
+                    <button id="btn-refresh-folder" class="btn-picker btn-picker--icon" data-i18n-title="files.btnRefreshTitle" title="Refresh Saved Folder" hidden><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span></button>
                 </div>
             </div>
 
             <nav class="nav-list" id="nav-list">
                 <div class="nav-category">Workspace</div>
-                <div class="nav-empty-hint">
-                    Click <b>📄 Files</b> or <b>📂 Folder</b> above, or drag &amp; drop any <code>.md</code> files anywhere.
+                <div class="nav-empty-hint" data-i18n="files.emptyHint">
+                    Click Files or Folder above, or drag &amp; drop any supported files anywhere.
                 </div>
             </nav>
 
@@ -200,7 +228,7 @@
                     <span class="side-rail-label">Index</span>
                 </button>
                 <button id="btn-toggle-editor" class="side-rail-btn" title="Open Live Markdown Editor (Ctrl+E)">
-                    <svg class="side-rail-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span class="mdv-icon mdv-icon--edit side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Editor</span>
                 </button>
             </div>
@@ -219,7 +247,7 @@
                     <span class="side-rail-label">Print</span>
                 </button>
                 <button id="btn-toggle-danger" class="side-rail-btn side-rail-btn--danger" title="Danger Zone: Clear Storage &amp; Reset">
-                    <svg class="side-rail-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                    <span class="mdv-icon mdv-icon--trash side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Danger</span>
                 </button>
             </div>
@@ -229,17 +257,17 @@
         <aside class="floating-panel" id="controls-panel" aria-hidden="true">
             <div class="sidebar-header">
                 <div class="header-title">
-                    <h2>Controls</h2>
-                    <p>Typography, Code &amp; Page</p>
+                    <h2 data-i18n="controls.panelTitle">Controls</h2>
+                    <p data-i18n="controls.panelSubtitle">Typography, Code &amp; Page</p>
                 </div>
-                <button id="btn-collapse-controls" title="Close Controls Panel (Esc)">✕</button>
+                <button id="btn-collapse-controls" title="Close Controls Panel (Esc)"><span class="mdv-icon mdv-icon--close" aria-hidden="true"></span></button>
             </div>
             <div class="nav-list app-toolbar">
                 <div class="toolbar-actions">
                     <fieldset class="toolbar-fieldset toolbar-fieldset--text" role="region" aria-labelledby="legend-text">
-                        <legend id="legend-text">Text</legend>
+                        <legend id="legend-text" data-i18n="controls.textLegend">Text</legend>
                         <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
-                            <button id="btn-font-size-toggle" type="button" title="Adjust Font Size">🔤 <span id="font-size-label">100%</span> ▾</button>
+                            <button id="btn-font-size-toggle" type="button" title="Adjust Font Size"><span class="mdv-icon mdv-icon--font-size" aria-hidden="true"></span> <span id="font-size-label">100%</span> ▾</button>
                             <div class="font-size-dropdown" id="font-size-dropdown" aria-hidden="true">
                                 <div class="font-size-dropdown-header">
                                     <span>Font Scale</span>
@@ -253,30 +281,30 @@
 
                         <div class="align-btn-group" id="text-align-group" role="group" aria-label="Text Alignment">
                             <button type="button" class="align-btn" data-align="left" title="Align Left" aria-pressed="true">
-                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h8v1.5H2zm0 3.5h12v1.5H2zm0 3.5h8V15H2z"/></svg>
+                                <span class="mdv-icon mdv-icon--align-left" aria-hidden="true"></span>
                             </button>
                             <button type="button" class="align-btn" data-align="center" title="Align Center" aria-pressed="false">
-                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm2 3.5h8v1.5H4zm-2 3.5h12v1.5H2zm2 3.5h8V15H4z"/></svg>
+                                <span class="mdv-icon mdv-icon--align-center" aria-hidden="true"></span>
                             </button>
                             <button type="button" class="align-btn" data-align="right" title="Align Right" aria-pressed="false">
-                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm4 3.5h8v1.5H6zm-4 3.5h12v1.5H2zm4 3.5h8V15H6z"/></svg>
+                                <span class="mdv-icon mdv-icon--align-right" aria-hidden="true"></span>
                             </button>
                             <button type="button" class="align-btn" data-align="justify" title="Justify" aria-pressed="false">
-                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 3h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12v1.5H2zm0 3.5h12V15H2z"/></svg>
+                                <span class="mdv-icon mdv-icon--align-justify" aria-hidden="true"></span>
                             </button>
                         </div>
 
                         <div class="view-mode-slider color-mode-slider" id="color-mode-slider" data-color-mode="color" role="radiogroup" aria-label="Document Color Mode">
                             <span class="view-mode-thumb" aria-hidden="true"></span>
-                            <button type="button" class="view-mode-btn" data-color-mode="color" role="radio" aria-checked="true" title="Full Color View">🌈 Color</button>
-                            <button type="button" class="view-mode-btn" data-color-mode="bw" role="radio" aria-checked="false" title="Black &amp; White View">⬛ B&amp;W</button>
+                            <button type="button" class="view-mode-btn" data-color-mode="color" role="radio" aria-checked="true" title="Full Color View"><span class="mdv-icon mdv-icon--palette" aria-hidden="true"></span> <span data-i18n="controls.colorModeColor">Color</span></button>
+                            <button type="button" class="view-mode-btn" data-color-mode="bw" role="radio" aria-checked="false" title="Black &amp; White View"><span data-i18n="controls.colorModeBw">B&amp;W</span></button>
                         </div>
 
-                        <button id="btn-soft-breaks" class="mdv-switch-btn" type="button" title="Treat single Enter line breaks as &lt;br&gt; (marked.breaks)" aria-pressed="false"><span>↵ Soft Breaks</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <button id="btn-soft-breaks" class="mdv-switch-btn" type="button" title="Treat single Enter line breaks as &lt;br&gt; (marked.breaks)" aria-pressed="false"><span data-i18n="controls.softBreaks">Soft Breaks</span><span class="mdv-switch" aria-hidden="true"></span></button>
                     </fieldset>
 
                     <fieldset class="toolbar-fieldset toolbar-fieldset--code" role="region" aria-labelledby="legend-code">
-                        <legend id="legend-code">Code</legend>
+                        <legend id="legend-code" data-i18n="controls.codeLegend">Code</legend>
                         <select id="select-code-theme" title="Code Syntax Theme" aria-label="Code Syntax Theme"></select>
                         <select id="select-code-bg" title="Code Block Background" aria-label="Code Block Background"></select>
                         <div class="view-mode-slider tab-size-slider" id="tab-size-slider" data-tab-size="4" role="radiogroup" aria-label="Code Tab Size">
@@ -284,7 +312,32 @@
                             <button type="button" class="view-mode-btn" data-tab-size="2" role="radio" aria-checked="false" title="2-Space Tabs">Tab: 2</button>
                             <button type="button" class="view-mode-btn" data-tab-size="4" role="radio" aria-checked="true" title="4-Space Tabs">Tab: 4</button>
                         </div>
-                        <button id="btn-code-line-numbers" class="mdv-switch-btn active" type="button" title="Show / Hide Line Numbers in Code Blocks" aria-pressed="true"><span>🔢 Line Numbers</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <button id="btn-code-line-numbers" class="mdv-switch-btn active" type="button" title="Show / Hide Line Numbers in Code Blocks" aria-pressed="true"><span><span class="mdv-icon mdv-icon--hash" aria-hidden="true"></span> <span data-i18n="controls.lineNumbers">Line Numbers</span></span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <button id="btn-code-wrap" class="mdv-switch-btn" type="button" title="Wrap long lines in Code &amp; JSON/PY/TXT files" aria-pressed="false"><span><span class="mdv-icon mdv-icon--wrap-text" aria-hidden="true"></span> <span data-i18n="controls.lineWrap">Line Wrap</span></span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <div class="code-custom-row" role="group" aria-label="Line Number Format and Color">
+                            <label class="code-custom-field" title="Starting Line Number (e.g. 0 or 1)">
+                                <span data-i18n="controls.lineStart">Start</span>
+                                <input id="input-line-num-start" type="number" min="0" max="99999" value="1" aria-label="Start Line Number">
+                            </label>
+                            <label class="code-custom-field" title="Line Number Format">
+                                <span data-i18n="controls.lineFormat">Format</span>
+                                <select id="select-line-num-format" aria-label="Line Number Format">
+                                    <option value="normal">1, 2, 3</option>
+                                    <option value="pad3">001, 002</option>
+                                    <option value="auto">Auto Pad</option>
+                                </select>
+                            </label>
+                            <label class="code-custom-color" title="Line Number Color">
+                                <span data-i18n="controls.lineColor">Color</span>
+                                <input id="input-line-num-color" type="color" value="#94a3b8" aria-label="Line Number Color">
+                                <button id="btn-reset-line-num-color" type="button" class="btn-mini-reset" title="Reset Line Number Color"><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span></button>
+                            </label>
+                        </div>
+                        <div class="code-zebra-row" role="group" aria-label="Alternate Line Color">
+                            <button id="btn-code-zebra" class="mdv-switch-btn" type="button" title="Alternate Line Background Color (Zebra)" aria-pressed="false"><span><span class="mdv-icon mdv-icon--layers" aria-hidden="true"></span> <span data-i18n="controls.zebra">Zebra</span></span><span class="mdv-switch" aria-hidden="true"></span></button>
+                            <input id="input-code-zebra-color" type="color" value="#6366f1" title="Choose Alternate Line Color" aria-label="Alternate Line Color">
+                            <button id="btn-reset-code-zebra" type="button" class="btn-mini-reset" title="Reset Alternate Line Color"><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span></button>
+                        </div>
                     </fieldset>
 
                     <fieldset class="toolbar-fieldset toolbar-fieldset--doc" role="region" aria-labelledby="legend-doc">
@@ -481,24 +534,67 @@
                 <!-- Part 1: Header (File Info + Mode Slider + Theme) -->
                 <header class="app-header">
                     <div class="current-file-info">
-                        <span id="current-file-icon">📄</span>
+                        <img class="app-brand-icon" src="icons/icon-192.png" alt="" width="28" height="28">
+                        <span id="current-file-icon" class="mdv-icon mdv-icon--file-text" aria-hidden="true"></span>
                         <h1 id="current-file-title">README.md</h1>
                         <button id="btn-mobile-chrome-toggle" class="btn-mobile-chrome-toggle" type="button" aria-expanded="false" aria-controls="quick-toolbar" title="Show or hide controls">▾</button>
                     </div>
 
                     <div class="header-controls">
                         <fieldset class="toolbar-fieldset toolbar-fieldset--header-mode" role="region" aria-labelledby="legend-header-mode">
-                            <legend id="legend-header-mode">Mode</legend>
+                            <legend id="legend-header-mode" data-i18n="header.modeLegend">Mode</legend>
                             <div class="view-mode-slider view-mode-slider--3way" id="workspace-mode-slider" data-workspace-mode="view" role="radiogroup" aria-label="Workspace Mode">
                                 <span class="view-mode-thumb" aria-hidden="true"></span>
-                                <button type="button" class="view-mode-btn" data-workspace-mode="view" role="radio" aria-checked="true" title="Reader View">View</button>
-                                <button type="button" class="view-mode-btn" data-workspace-mode="split" role="radio" aria-checked="false" title="Side-by-Side Split Editor &amp; Preview">Split</button>
-                                <button type="button" class="view-mode-btn" data-workspace-mode="edit" role="radio" aria-checked="false" title="Full Markdown Editor">Edit</button>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="view" role="radio" aria-checked="true" title="Reader View" data-i18n="header.modeView">View</button>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="split" role="radio" aria-checked="false" title="Side-by-Side Split Editor &amp; Preview" data-i18n="header.modeSplit">Split</button>
+                                <button type="button" class="view-mode-btn" data-workspace-mode="edit" role="radio" aria-checked="false" title="Full Markdown Editor" data-i18n="header.modeEdit">Edit</button>
                             </div>
                         </fieldset>
                         <fieldset class="toolbar-fieldset toolbar-fieldset--header-theme" role="region" aria-labelledby="legend-header-theme">
-                            <legend id="legend-header-theme" aria-label="Theme">🎨</legend>
-                            <div class="theme-slider" id="theme-slider" role="radiogroup" aria-label="Theme"></div>
+                            <legend id="legend-header-theme" aria-label="Theme"><span class="mdv-icon mdv-icon--palette" aria-hidden="true"></span></legend>
+                            <div class="theme-popover-wrap" id="theme-popover-wrap">
+                                <button id="btn-theme-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" title="Theme &amp; Mode">
+                                    <span class="theme-btn-mode">
+                                        <span class="mdv-icon mdv-icon--sparkles" id="theme-current-mode-icon" aria-hidden="true"></span>
+                                        <span id="theme-current-mode-label">Auto</span>
+                                    </span>
+                                    <span class="theme-btn-sep" aria-hidden="true"></span>
+                                    <span class="theme-btn-pack">
+                                        <span class="theme-current-accent" id="theme-current-accent" aria-hidden="true"></span>
+                                        <span id="theme-current-label">Classic Glass</span>
+                                    </span>
+                                    <span class="lang-caret" aria-hidden="true">▾</span>
+                                </button>
+                                <div class="theme-dropdown" id="theme-dropdown" role="dialog" aria-label="Theme and Mode" aria-hidden="true">
+                                    <div class="theme-dropdown-section">
+                                        <span class="theme-dropdown-heading">Mode</span>
+                                        <div class="view-mode-slider view-mode-slider--3way theme-mode-slider" id="theme-mode-slider" data-theme-mode="auto" role="radiogroup" aria-label="Color Mode">
+                                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                                            <button type="button" class="view-mode-btn" data-theme-mode="light" role="radio" aria-checked="false" title="Light Mode"><span class="mdv-icon mdv-icon--sun" aria-hidden="true"></span> Light</button>
+                                            <button type="button" class="view-mode-btn" data-theme-mode="dark" role="radio" aria-checked="false" title="Dark Mode"><span class="mdv-icon mdv-icon--moon" aria-hidden="true"></span> Dark</button>
+                                            <button type="button" class="view-mode-btn" data-theme-mode="auto" role="radio" aria-checked="true" title="Auto (System)"><span class="mdv-icon mdv-icon--sparkles" aria-hidden="true"></span> Auto</button>
+                                        </div>
+                                        <button id="btn-theme-on-doc" class="mdv-switch-btn theme-doc-toggle" type="button" aria-pressed="false" title="Apply theme border &amp; card style to open document">
+                                            <span>Style Document</span>
+                                            <span class="mdv-switch" aria-hidden="true"></span>
+                                        </button>
+                                    </div>
+                                    <div class="theme-dropdown-section">
+                                        <span class="theme-dropdown-heading">Theme</span>
+                                        <div class="theme-cards-list" id="theme-cards-list" role="listbox" aria-label="Themes"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--header-lang" role="region" aria-labelledby="legend-header-lang">
+                            <legend id="legend-header-lang" aria-label="Language"><span class="mdv-icon mdv-icon--globe" aria-hidden="true"></span></legend>
+                            <div class="lang-popover-wrap" id="lang-popover-wrap">
+                                <button id="btn-lang-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" title="Language">
+                                    <span id="lang-current-label">English</span>
+                                    <span class="lang-caret" aria-hidden="true">▾</span>
+                                </button>
+                                <div class="lang-dropdown" id="lang-dropdown" role="listbox" aria-hidden="true"></div>
+                            </div>
                         </fieldset>
                     </div>
                 </header>
@@ -507,27 +603,39 @@
                 <div class="quick-toolbar" id="quick-toolbar" role="region" aria-label="Quick Toolbar">
                     <div class="quick-toolbar-left">
                         <fieldset class="toolbar-fieldset toolbar-fieldset--header-doc" role="region" aria-labelledby="legend-header-doc">
-                            <legend id="legend-header-doc">Document</legend>
-                            <button id="btn-save-doc" type="button" title="Save changes to Markdown file (Ctrl+S)" disabled>💾 Save</button>
-                            <button id="btn-reload" type="button" title="Reload current document">🔄 Reload</button>
-                            <button id="btn-clear-doc" type="button" title="Close current document &amp; clear saved state">🗑️ Clear</button>
+                            <legend id="legend-header-doc" data-i18n="header.docLegend">Document</legend>
+                            <button id="btn-save-doc" type="button" title="Save changes to Markdown file (Ctrl+S)" disabled><span class="mdv-icon mdv-icon--save" aria-hidden="true"></span> <span data-i18n="common.save">Save</span></button>
+                            <button id="btn-reload" type="button" title="Reload current document"><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span> <span data-i18n="common.reload">Reload</span></button>
+                            <button id="btn-clear-doc" type="button" title="Close current document &amp; clear saved state"><span class="mdv-icon mdv-icon--trash" aria-hidden="true"></span> <span data-i18n="common.clear">Clear</span></button>
                         </fieldset>
 
                         <fieldset class="toolbar-fieldset toolbar-fieldset--quick-find" role="region" aria-labelledby="legend-quick-find">
-                            <legend id="legend-quick-find">Find</legend>
-                            <input id="quick-search-input" type="search" placeholder="Find in doc (Ctrl+F)..." aria-label="Find in document">
+                            <legend id="legend-quick-find" data-i18n="header.findLegend">Find</legend>
+                            <input id="quick-search-input" type="search" data-i18n-placeholder="header.findPlaceholder" placeholder="Find in doc (Ctrl+F)..." aria-label="Find in document">
                             <span id="quick-search-count" class="quick-search-count" aria-live="polite">0/0</span>
                             <button id="btn-search-prev" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
                             <button id="btn-search-next" type="button" title="Next match (Enter)" aria-label="Next match">↓</button>
                             <button id="btn-search-case" type="button" title="Match Case" aria-pressed="false">Aa</button>
-                            <button id="btn-search-clear" type="button" title="Clear Search" aria-label="Clear Search">✕</button>
+                            <button id="btn-search-clear" type="button" title="Clear Search" aria-label="Clear Search"><span class="mdv-icon mdv-icon--close" aria-hidden="true"></span></button>
+                        </fieldset>
+
+                        <fieldset class="toolbar-fieldset toolbar-fieldset--pdf-controls" id="pdf-header-controls" role="region" aria-labelledby="legend-pdf-controls" hidden>
+                            <legend id="legend-pdf-controls" data-i18n="pdf.legend">PDF</legend>
+                            <span class="pdf-page-summary" id="pdf-header-page-summary"><span class="mdv-icon mdv-icon--file-pdf" aria-hidden="true"></span> <span>0 / 0</span></span>
+                            <div class="pdf-toolbar-actions">
+                                <button type="button" id="pdf-btn-zoom-out" data-i18n-title="pdf.zoomOutTitle" title="Zoom Out">−</button>
+                                <span class="pdf-zoom-label" id="pdf-header-zoom-label">100%</span>
+                                <button type="button" id="pdf-btn-zoom-in" data-i18n-title="pdf.zoomInTitle" title="Zoom In">+</button>
+                                <button type="button" id="pdf-btn-fit" data-i18n-title="pdf.fitTitle" data-i18n="common.fit" title="Fit Width">Fit</button>
+                                <button type="button" id="pdf-btn-invert" data-i18n-title="pdf.invertTitle" title="Invert PDF colors for dark reading" aria-pressed="false"><span class="mdv-icon mdv-icon--moon" aria-hidden="true"></span> <span data-i18n="pdf.invert">Invert</span></button>
+                            </div>
                         </fieldset>
                     </div>
 
                     <div class="doc-stats-pill" id="doc-stats-pill" title="Document Statistics">
-                        <span>📝 0 words</span>
+                        <span class="mdv-icon mdv-icon--file-text" aria-hidden="true"></span><span>0 words</span>
                         <span>·</span>
-                        <span>⏱ 0 min</span>
+                        <span class="mdv-icon mdv-icon--clock" aria-hidden="true"></span><span>0 min</span>
                         <span>·</span>
                         <span>0 lines</span>
                     </div>
@@ -547,7 +655,17 @@
 
                 <div class="doc-scroll-area" id="doc-scroll-area">
                     <div id="doc-container" class="doc-container">
-                        <div class="loading-spinner">Loading document...</div>
+                        <div class="mdv-status-center" role="status" aria-live="polite">
+                            <div class="mdv-status-card">
+                                <div class="mdv-status-spinner" aria-hidden="true"></div>
+                                <h3 class="mdv-status-title">Loading document...</h3>
+                                <p class="mdv-status-detail">Initializing reader...</p>
+                                <div class="mdv-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+                                    <div class="mdv-progress-fill" style="width: 20%;"></div>
+                                </div>
+                                <span class="mdv-status-pct">20%</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

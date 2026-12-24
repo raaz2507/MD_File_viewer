@@ -82,5 +82,31 @@ export const MDVDomUtils = Object.freeze({
 			backdrop.appendChild(dialog);
 			document.body.appendChild(backdrop);
 		});
+	},
+
+	showToast(message, durationMs = 2600) {
+		if (!message) return;
+		let toast = document.getElementById("mdv-toast");
+		if (!toast) {
+			toast = document.createElement("div");
+			toast.id = "mdv-toast";
+			toast.className = "mdv-toast";
+			toast.setAttribute("role", "status");
+			toast.setAttribute("aria-live", "polite");
+			document.body.appendChild(toast);
+		}
+		toast.textContent = message;
+		toast.classList.add("is-visible");
+		clearTimeout(toast._hideTimer);
+		toast._hideTimer = setTimeout(() => {
+			toast.classList.remove("is-visible");
+		}, durationMs);
+	},
+
+	base64ToUint8Array(base64) {
+		const bin = atob(base64);
+		const bytes = new Uint8Array(bin.length);
+		for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+		return bytes;
 	}
 });

@@ -26,10 +26,14 @@
 	"dependencies": {
 		"@capacitor/android": "^9.2.1",
 		"@capacitor/core": "^9.2.1",
+		"@fontsource/cabin-sketch": "^5.3.1",
+		"@fontsource/dynapuff": "^5.3.1",
+		"@fontsource/pixelify-sans": "^5.3.1",
 		"@highlightjs/cdn-assets": "11.13.0",
 		"katex": "0.19.1",
 		"marked": "18.4.4",
 		"mermaid": "13.0.0",
+		"pdfjs-dist": "^6.5.438",
 		"roughjs": "4.6.6"
 	},
 	"devDependencies": {

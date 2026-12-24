@@ -3,7 +3,13 @@
  */
 export const MDViewerConfig = Object.freeze({
 	appName: "Universal MD Reader",
-	acceptedExtensions: [".md", ".markdown", ".txt"],
+	acceptedExtensions: [
+		".md", ".markdown", ".txt", ".log", ".mmd", ".mermaid",
+		".json", ".csv", ".tsv", ".yaml", ".yml", ".xml",
+		".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".ts",
+		".py", ".sql", ".sh", ".ps1", ".bat", ".java", ".kt",
+		".c", ".cpp", ".go", ".rs", ".ini", ".conf", ".pdf"
+	],
 	defaultTheme: "dark",
 	defaultFontFamily: "sans-serif",
 	defaultTextAlign: "left",
@@ -11,10 +17,11 @@ export const MDViewerConfig = Object.freeze({
 	defaultCodeTheme: "vscode-light",
 	defaultCodeBg: "transparent",
 	themes: {
-		dark: { label: "🌙 Dark", short: "🌙", mermaidTheme: "dark" },
-		light: { label: "☀️ Light", short: "☀️", mermaidTheme: "default" },
-		sepia: { label: "📜 Sepia / Paper", short: "📜", mermaidTheme: "neutral" },
-		midnight: { label: "🌌 Midnight", short: "🌌", mermaidTheme: "dark" }
+		dark: { label: "Dark", icon: "moon", mermaidTheme: "dark" },
+		light: { label: "Light", icon: "sun", mermaidTheme: "default" },
+		sepia: { label: "Sepia / Paper", icon: "scroll", mermaidTheme: "neutral" },
+		paper: { label: "Paper & Ink", icon: "edit", mermaidTheme: "default" },
+		midnight: { label: "Midnight", icon: "sparkles", mermaidTheme: "dark" }
 	},
 	fontFamilies: {
 		"sans-serif": "Sans-Serif",

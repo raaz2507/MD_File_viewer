@@ -1,0 +1,14 @@
+{
+  "modeLegend": "Mode",
+  "modeView": "View",
+  "modeSplit": "Split",
+  "modeEdit": "Edit",
+  "themeLegend": "Theme",
+  "languageLegend": "Language",
+  "docLegend": "Document",
+  "findLegend": "Find",
+  "findPlaceholder": "Find in doc (Ctrl+F)...",
+  "words": "words",
+  "minRead": "min",
+  "lines": "lines"
+}

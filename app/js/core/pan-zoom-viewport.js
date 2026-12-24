@@ -86,8 +86,10 @@ export const PanZoomViewport = Object.freeze({
 				wrapper.parentNode?.insertBefore(placeholder, wrapper);
 				document.body.appendChild(wrapper);
 				wrapper.classList.add("is-fullscreen");
+				viewport.style.touchAction = "none";
 			} else {
 				wrapper.classList.remove("is-fullscreen");
+				viewport.style.touchAction = "";
 				if (placeholder.parentNode) {
 					placeholder.parentNode.replaceChild(wrapper, placeholder);
 				}
@@ -185,6 +187,53 @@ export const PanZoomViewport = Object.freeze({
 			isDragging = false;
 			viewport.classList.remove("is-panning");
 		});
+
+		let pinchStartDist = 0;
+		let pinchStartScale = 1;
+		let isTouchPanning = false;
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let touchStartPanX = 0;
+		let touchStartPanY = 0;
+
+		const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+		viewport.addEventListener("touchstart", (e) => {
+			if (e.touches.length === 2) {
+				isTouchPanning = false;
+				pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+				pinchStartScale = currentScale;
+				e.preventDefault();
+			} else if (e.touches.length === 1) {
+				if (shouldIgnoreDrag?.(e)) return;
+				if (!wrapper.classList.contains("is-fullscreen")) return;
+				isTouchPanning = true;
+				touchStartX = e.touches[0].clientX;
+				touchStartY = e.touches[0].clientY;
+				touchStartPanX = panX;
+				touchStartPanY = panY;
+			}
+		}, { passive: false });
+
+		viewport.addEventListener("touchmove", (e) => {
+			if (e.touches.length === 2 && pinchStartDist > 0) {
+				e.preventDefault();
+				const dist = getTouchDist(e.touches[0], e.touches[1]);
+				applyScale(pinchStartScale * (dist / pinchStartDist));
+			} else if (e.touches.length === 1 && isTouchPanning && wrapper.classList.contains("is-fullscreen")) {
+				e.preventDefault();
+				const dx = e.touches[0].clientX - touchStartX;
+				const dy = e.touches[0].clientY - touchStartY;
+				setPan(touchStartPanX + dx, touchStartPanY + dy);
+			}
+		}, { passive: false });
+
+		const endTouch = (e) => {
+			if (e.touches.length < 2) pinchStartDist = 0;
+			if (e.touches.length === 0) isTouchPanning = false;
+		};
+		viewport.addEventListener("touchend", endTouch);
+		viewport.addEventListener("touchcancel", endTouch);
 
 		return { applyScale, getScale: () => currentScale, resetPan, setFullscreen };
 	}

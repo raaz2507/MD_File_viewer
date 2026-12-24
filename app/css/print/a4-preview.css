@@ -22,6 +22,12 @@
 		box-sizing: border-box;
 	}
 
+	@media (max-width: 640px) {
+		.doc-container.a4-view-active {
+			padding-bottom: calc(112px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+		}
+	}
+
 	.a4-page-shell {
 		position: relative;
 		overflow: visible;

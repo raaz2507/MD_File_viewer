@@ -51,5 +51,8 @@ export default defineConfig({
 	build: {
 		outDir: "../www",
 		emptyOutDir: true
+	},
+	worker: {
+		format: "es"
 	}
 });
