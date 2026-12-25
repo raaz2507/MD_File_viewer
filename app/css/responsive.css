@@ -283,7 +283,7 @@
 				& .side-rail-icon {
 					transform: translate3d(0, -31px, 0) scale(1.08);
 					opacity: 1;
-					color: var(--accent-color);
+					background: linear-gradient(135deg, #6366f1 0%, #ec4899 55%, #f59e0b 100%);
 				}
 			}
 

@@ -50,3 +50,8 @@
 .mdv-icon--redo { -webkit-mask-image: url("../../assets/icons/redo.svg"); mask-image: url("../../assets/icons/redo.svg"); }
 .mdv-icon--clock { -webkit-mask-image: url("../../assets/icons/clock.svg"); mask-image: url("../../assets/icons/clock.svg"); }
 .mdv-icon--close { -webkit-mask-image: url("../../assets/icons/close.svg"); mask-image: url("../../assets/icons/close.svg"); }
+.mdv-icon--files { -webkit-mask-image: url("../../assets/icons/files.svg"); mask-image: url("../../assets/icons/files.svg"); }
+.mdv-icon--index { -webkit-mask-image: url("../../assets/icons/index.svg"); mask-image: url("../../assets/icons/index.svg"); }
+.mdv-icon--status { -webkit-mask-image: url("../../assets/icons/status.svg"); mask-image: url("../../assets/icons/status.svg"); }
+.mdv-icon--controls { -webkit-mask-image: url("../../assets/icons/controls.svg"); mask-image: url("../../assets/icons/controls.svg"); }
+.mdv-icon--print { -webkit-mask-image: url("../../assets/icons/print.svg"); mask-image: url("../../assets/icons/print.svg"); }

@@ -10,7 +10,7 @@ export const HtmlSanitizer = Object.freeze({
 	},
 
 	sanitizeFragment(root) {
-		const blockedTags = ["SCRIPT", "IFRAME", "OBJECT", "EMBED", "APPLET", "BASE", "META"];
+		const blockedTags = ["SCRIPT", "STYLE", "LINK", "IFRAME", "OBJECT", "EMBED", "APPLET", "BASE", "META"];
 		root.querySelectorAll(blockedTags.join(",")).forEach((el) => el.remove());
 
 		const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);

@@ -1,0 +1,129 @@
+/* Custom Themed Select Dropdown (supports Clay 3D style, web fonts, and checkmark) */
+
+.mdv-native-select-hidden {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	padding: 0 !important;
+	margin: -1px !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+	pointer-events: none !important;
+}
+
+.mdv-select-wrap {
+	position: relative;
+	display: inline-flex;
+	flex: 1 1 120px;
+	min-width: 0;
+	max-width: 100%;
+
+	.diagram-ctrl-row & {
+		width: 100%;
+		flex: 0 0 auto;
+	}
+
+	&.open {
+		z-index: 40;
+	}
+}
+
+.mdv-select-trigger {
+	width: 100%;
+	min-width: 0;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	text-align: left;
+}
+
+.mdv-select-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+	flex: 1;
+}
+
+.mdv-select-arrow {
+	flex-shrink: 0;
+	font-size: 0.85em;
+	opacity: 0.8;
+	transition: transform 0.16s ease;
+}
+
+.mdv-select-wrap.open .mdv-select-arrow {
+	transform: rotate(180deg);
+}
+
+.mdv-select-menu {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	min-width: 100%;
+	max-width: 260px;
+	max-height: 220px;
+	overflow-y: auto;
+	display: none;
+	flex-direction: column;
+	gap: 4px;
+	padding: 6px;
+	border-radius: var(--radius-md);
+	border: var(--border-default);
+	background: var(--bg-primary);
+	box-shadow: var(--shadow-dropdown, 0 12px 28px rgba(0, 0, 0, 0.18));
+	z-index: 50;
+}
+
+.mdv-select-wrap.open .mdv-select-menu {
+	display: flex;
+}
+
+.mdv-select-option {
+	width: 100%;
+	display: flex !important;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 10px !important;
+	border-radius: var(--radius-sm);
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--text-primary);
+	font-size: var(--fs-sm);
+	text-align: left;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--selector-bg);
+		border-color: var(--selector-border);
+	}
+
+	&.is-selected {
+		background: var(--accent-color);
+		color: #ffffff;
+		font-weight: var(--fw-semibold);
+
+		& .mdv-select-option-check {
+			opacity: 1;
+		}
+	}
+}
+
+.mdv-select-option-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+	flex: 1;
+}
+
+.mdv-select-option-check {
+	flex-shrink: 0;
+	opacity: 0;
+	font-weight: 800;
+	font-size: 0.9em;
+}

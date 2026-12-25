@@ -32,6 +32,10 @@ export class PrintSettingsManager {
 
 		const width = orientation === "landscape" ? "297mm" : "210mm";
 		const height = orientation === "landscape" ? "210mm" : "297mm";
+		const root = document.documentElement;
+		root.style.setProperty("--a4-width", width);
+		root.style.setProperty("--a4-height", height);
+		root.style.setProperty("--a4-margin", marginVal);
 		docContainer.style.setProperty("--a4-width", width);
 		docContainer.style.setProperty("--a4-height", height);
 		docContainer.style.setProperty("--a4-margin", marginVal);

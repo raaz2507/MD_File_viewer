@@ -1,0 +1,210 @@
+/* Code Meta Bar, JSON Tree View, CSV Sortable Table, Code Folding & Line Targeting */
+
+.code-meta-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding: var(--space-2) var(--space-4);
+	margin-bottom: var(--space-3);
+	border-radius: var(--radius-sm);
+	border: var(--border-default);
+	background: var(--bg-secondary);
+	font-size: var(--fs-xs);
+}
+
+.code-meta-info,
+.code-meta-actions {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.code-meta-pill {
+	font-weight: var(--fw-semibold);
+	color: var(--text-secondary);
+}
+
+.code-meta-status {
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-weight: var(--fw-semibold);
+
+	&.is-valid {
+		background: rgba(16, 185, 129, 0.14);
+		color: #10b981;
+	}
+
+	&.is-invalid {
+		background: rgba(239, 68, 68, 0.14);
+		color: #ef4444;
+	}
+}
+
+.code-meta-btn {
+	padding: 3px 10px;
+	border-radius: var(--radius-sm);
+	border: var(--border-default);
+	background: var(--btn-surface);
+	color: var(--text-primary);
+	font-size: var(--fs-xs);
+	font-weight: var(--fw-semibold);
+	cursor: pointer;
+
+	&.is-active {
+		background: var(--accent-color);
+		border-color: var(--accent-color);
+		color: #ffffff;
+	}
+}
+
+/* JSON Tree View */
+.mdv-json-tree {
+	padding: var(--space-4);
+	border-radius: var(--radius-md);
+	border: var(--border-default);
+	background: var(--bg-secondary);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.9em;
+	line-height: 1.6;
+	overflow-x: auto;
+}
+
+.json-branch.is-collapsed > .json-children {
+	display: none;
+}
+
+.json-branch.is-collapsed > .json-branch-header .json-toggle-btn {
+	transform: rotate(-90deg);
+}
+
+.json-branch-header {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	cursor: pointer;
+	padding: 1px 4px;
+	border-radius: 4px;
+
+	&:hover {
+		background: var(--selector-bg);
+	}
+}
+
+.json-toggle-btn {
+	border: none;
+	background: transparent;
+	color: var(--text-secondary);
+	cursor: pointer;
+	padding: 0 2px;
+	font-size: 0.9em;
+	transition: transform 0.12s ease;
+}
+
+.json-children {
+	padding-left: 18px;
+	border-left: 1px dashed var(--border-color);
+	margin-left: 7px;
+}
+
+.json-leaf {
+	padding-left: 14px;
+}
+
+.json-key {
+	color: var(--accent-color);
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.json-branch-meta {
+	color: var(--text-secondary);
+	font-size: 0.85em;
+}
+
+.json-val--string { color: #10b981; }
+.json-val--number { color: #f59e0b; }
+.json-val--boolean { color: #6366f1; font-weight: 600; }
+.json-val--null { color: #ef4444; font-style: italic; }
+
+/* CSV Sortable & Raw */
+th.is-sortable-col {
+	cursor: pointer;
+	user-select: none;
+
+	&::after {
+		content: " ⇅";
+		opacity: 0.4;
+		font-size: 0.8em;
+	}
+
+	&[aria-sort="ascending"]::after {
+		content: " ▲";
+		opacity: 1;
+	}
+
+	&[aria-sort="descending"]::after {
+		content: " ▼";
+		opacity: 1;
+	}
+}
+
+.csv-raw-pre {
+	padding: var(--space-4);
+	border-radius: var(--radius-md);
+	border: var(--border-default);
+	background: var(--bg-secondary);
+	overflow-x: auto;
+	font-size: 0.9em;
+	line-height: 1.5;
+}
+
+/* Code Folding & Line Targeting */
+.code-line-num {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 3px;
+	cursor: pointer;
+}
+
+.code-fold-btn {
+	border: none;
+	background: transparent;
+	color: var(--text-secondary);
+	cursor: pointer;
+	padding: 0 2px;
+	font-size: 0.8em;
+	line-height: 1;
+	opacity: 0.7;
+
+	&:hover {
+		opacity: 1;
+		color: var(--accent-color);
+	}
+}
+
+.code-line-row.is-folded-hidden {
+	display: none !important;
+}
+
+.code-line-row.is-folded::after {
+	content: attr(data-folded-summary);
+	margin-left: 8px;
+	padding: 0 6px;
+	border-radius: 4px;
+	background: var(--selector-bg);
+	color: var(--text-secondary);
+	font-size: 0.82em;
+}
+
+.code-line-row.is-line-targeted {
+	background: rgba(245, 158, 11, 0.22) !important;
+	box-shadow: inset 3px 0 0 #f59e0b;
+}

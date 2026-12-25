@@ -118,26 +118,49 @@ export const DocumentFormatter = Object.freeze({
 		const ext = this.getExtension(fileName);
 
 		if (ext === ".txt" || ext === ".log") {
-			return { kind: "text", html: `<pre class="plain-text-doc"><code class="language-plaintext">${escapeHtml(text)}</code></pre>` };
+			return { kind: "text", lang: "plaintext", rawText: text, html: `<pre class="plain-text-doc"><code class="language-plaintext">${escapeHtml(text)}</code></pre>` };
 		}
 		if (ext === ".mmd" || ext === ".mermaid") {
 			return { kind: "mermaid", markdown: wrapFence("mermaid", text) };
 		}
 		if (ext === ".json") {
 			let formatted = text;
+			let jsonValid = true;
+			let jsonError = "";
+			let parsedJson = null;
 			try {
-				formatted = JSON.stringify(JSON.parse(text), null, 2);
-			} catch {
-				// Keep raw text if JSON is invalid or still being edited.
+				parsedJson = JSON.parse(text);
+				formatted = JSON.stringify(parsedJson, null, 2);
+			} catch (err) {
+				jsonValid = false;
+				jsonError = err?.message || "Invalid JSON";
 			}
-			return { kind: "code", markdown: wrapFence("json", formatted) };
+			return {
+				kind: "code",
+				lang: "json",
+				rawText: text,
+				jsonValid,
+				jsonError,
+				parsedJson,
+				markdown: wrapFence("json", formatted)
+			};
 		}
 		if (ext === ".csv" || ext === ".tsv") {
 			const delim = ext === ".tsv" ? "\t" : ",";
-			return { kind: "table", markdown: delimitedToMarkdownTable(text, delim) };
+			return {
+				kind: "table",
+				lang: ext.slice(1),
+				rawText: text,
+				markdown: delimitedToMarkdownTable(text, delim)
+			};
 		}
 		if (CODE_LANG_MAP[ext]) {
-			return { kind: "code", markdown: wrapFence(CODE_LANG_MAP[ext], text) };
+			return {
+				kind: "code",
+				lang: CODE_LANG_MAP[ext],
+				rawText: text,
+				markdown: wrapFence(CODE_LANG_MAP[ext], text)
+			};
 		}
 		return { kind: "markdown", markdown: text };
 	}

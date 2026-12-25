@@ -1,3 +1,17 @@
+let mermaidModulePromise = null;
+let cachedMermaid = null;
+
+async function loadMermaid() {
+	if (cachedMermaid) return cachedMermaid;
+	if (!mermaidModulePromise) {
+		mermaidModulePromise = import("mermaid").then((mod) => {
+			cachedMermaid = mod.default || mod;
+			return cachedMermaid;
+		});
+	}
+	return mermaidModulePromise;
+}
+
 /**
  * Configures Mermaid themes/styles, builds diagram DOM wrappers, and handles lazy/batch rendering (SRP).
  */
@@ -14,7 +28,6 @@ export class MermaidRenderer {
 			direction: "auto",
 			spacing: "normal",
 			fontSize: 14,
-			roughness: 1.5,
 			syncDocFont: true,
 			showSequenceNumbers: false,
 			mirrorActors: true,
@@ -78,7 +91,7 @@ export class MermaidRenderer {
 			this.mermaidTheme = appMermaidTheme;
 			this.diagramStyle = activeStyle;
 		}
-		if (typeof mermaid === "undefined") return;
+		if (!cachedMermaid) return;
 
 		const spacingPresets = {
 			compact: { nodeSpacing: 28, rankSpacing: 32, diagramPadding: 10, entityPadding: 10 },
@@ -95,7 +108,7 @@ export class MermaidRenderer {
 		const initCfg = {
 			startOnLoad: false,
 			theme: this.resolveMermaidTheme(appMermaidTheme, activeStyle),
-			securityLevel: "loose",
+			securityLevel: "strict",
 			themeVariables: themeVars,
 			flowchart: {
 				useMaxWidth: false,
@@ -125,10 +138,12 @@ export class MermaidRenderer {
 			}
 		};
 
-		if (s.look && s.look !== "default") {
+		if (activeStyle === "sketch") {
+			initCfg.look = "handDrawn";
+		} else if (s.look && s.look !== "default") {
 			initCfg.look = s.look;
 		}
-		mermaid.initialize(initCfg);
+		cachedMermaid.initialize(initCfg);
 	}
 
 	formatDiagramSource(diagramCode, direction = this.mermaidSettings?.direction) {
@@ -302,14 +317,6 @@ export class MermaidRenderer {
 								</ul>
 							</div>
 						</div>
-						<label class="diagram-ctrl-row local-roughness-field">
-							<span>Roughness</span>
-							<select class="local-mermaid-roughness" aria-label="Sketch Roughness">
-								<option value="0.7">Subtle</option>
-								<option value="1.5">Normal</option>
-								<option value="2.6">Wild</option>
-							</select>
-						</label>
 					</div>
 					<div class="diagram-local-toggles">
 						<button class="mdv-switch-btn local-toggle-btn" data-setting="showSequenceNumbers" type="button" title="Toggle Sequence Step Numbers" aria-pressed="false"><span>#️⃣ Seq Nums</span><span class="mdv-switch" aria-hidden="true"></span></button>
@@ -344,9 +351,6 @@ export class MermaidRenderer {
 		const codeEl = wrapper.querySelector(".diagram-code-panel code");
 		if (codeEl) {
 			codeEl.textContent = diagramCode.trim();
-			if (typeof hljs !== "undefined" && hljs.getLanguage("mermaid")) {
-				hljs.highlightElement(codeEl);
-			}
 		}
 		return wrapper;
 	}
@@ -365,7 +369,10 @@ export class MermaidRenderer {
 		});
 		document.dispatchEvent(new CustomEvent("mdviewer:diagram-overrides-changed"));
 
-		if (wrappers.length === 0 || typeof mermaid === "undefined") return;
+		if (wrappers.length === 0) return;
+
+		await loadMermaid();
+		this.configureMermaid(this.mermaidTheme, this.diagramStyle, this.mermaidSettings, { persist: false });
 
 		if (!lazy || typeof IntersectionObserver === "undefined") {
 			await this.renderWrappersBatch(wrappers);
@@ -391,7 +398,9 @@ export class MermaidRenderer {
 	async renderSingleWrapper(wrapper) {
 		if (wrapper.dataset.rendered === "true" || wrapper.dataset.rendering === "true") return;
 		const mermaidEl = wrapper.querySelector(".mermaid");
-		if (!mermaidEl || typeof mermaid === "undefined") return;
+		if (!mermaidEl) return;
+
+		const mermaid = await loadMermaid();
 
 		if (mermaidEl.querySelector("svg") && !mermaidEl.querySelector('svg[aria-roledescription="error"], .error-icon')) {
 			wrapper.dataset.rendered = "true";
@@ -464,7 +473,9 @@ export class MermaidRenderer {
 			g.wrappers.push(wrapper);
 			g.nodes.push(mermaidEl);
 		});
-		if (groups.size === 0 || typeof mermaid === "undefined") return;
+		if (groups.size === 0) return;
+
+		const mermaid = await loadMermaid();
 
 		const globalSig = this.getConfigSignature(this.diagramStyle, this.mermaidSettings);
 		let needRestore = false;
@@ -529,7 +540,8 @@ export class MermaidRenderer {
 	}
 
 	async rerenderSingleWrapper(wrapper, mermaidTheme = this.mermaidTheme) {
-		if (!wrapper || typeof mermaid === "undefined") return;
+		if (!wrapper) return;
+		await loadMermaid();
 		this.mermaidTheme = mermaidTheme;
 		const eff = this.getEffectiveConfig(wrapper);
 		wrapper.classList.toggle("has-custom-settings", eff.hasOverride);
@@ -542,7 +554,12 @@ export class MermaidRenderer {
 
 	async rerenderForTheme(container, mermaidTheme, { onlyInherited = false } = {}) {
 		this.configureMermaid(mermaidTheme);
-		if (!container || typeof mermaid === "undefined") return;
+		if (!container) return;
+
+		const renderedWrappers = Array.from(container.querySelectorAll('.diagram-wrapper[data-rendered="true"]'));
+		if (renderedWrappers.length === 0 && !cachedMermaid) return;
+		const mermaid = await loadMermaid();
+		this.configureMermaid(mermaidTheme, this.diagramStyle, this.mermaidSettings, { persist: false });
 
 		const pendingWrappers = Array.from(container.querySelectorAll('.diagram-wrapper[data-rendered="false"]'));
 		pendingWrappers.forEach((wrapper) => {
@@ -554,7 +571,6 @@ export class MermaidRenderer {
 			}
 		});
 
-		const renderedWrappers = Array.from(container.querySelectorAll('.diagram-wrapper[data-rendered="true"]'));
 		if (renderedWrappers.length === 0) return;
 
 		const groups = new Map();

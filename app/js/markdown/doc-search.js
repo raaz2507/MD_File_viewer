@@ -86,6 +86,23 @@ export class DocSearchController {
 			return;
 		}
 
+		// Go to Line (:120)
+		const lineMatch = query.match(/^:(\d+)$/);
+		if (lineMatch) {
+			const targetLine = Number(lineMatch[1]);
+			const rows = Array.from(container.querySelectorAll(".code-line-row"));
+			rows.forEach((r) => r.classList.remove("is-line-targeted"));
+			const row = rows.find((r) => Number(r.dataset.line) === targetLine) || rows[targetLine - 1];
+			if (row) {
+				row.classList.add("is-line-targeted");
+				row.scrollIntoView({ behavior: "smooth", block: "center" });
+				if (this.countEl) this.countEl.textContent = `Line ${targetLine}/${rows.length}`;
+			} else if (this.countEl) {
+				this.countEl.textContent = rows.length ? `0/${rows.length}` : "No lines";
+			}
+			return;
+		}
+
 		const needle = this.caseSensitive ? query : query.toLowerCase();
 		const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
 		const textNodes = [];

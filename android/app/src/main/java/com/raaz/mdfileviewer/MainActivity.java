@@ -168,6 +168,83 @@ public class MainActivity extends BridgeActivity {
         }).start();
     }
 
+    private void collectFolderMetadataRecursive(
+        Uri treeUri,
+        String docId,
+        String folderPath,
+        int depth,
+        JSONArray itemsArray
+    ) {
+        if (depth > 6 || itemsArray.length() >= 1500) return;
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId);
+        String[] projection = new String[] {
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        };
+
+        try (Cursor cursor = getContentResolver().query(childrenUri, projection, null, null, null)) {
+            if (cursor == null) return;
+            int idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID);
+            int nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+            int mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE);
+            int sizeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
+            int modIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+
+            while (cursor.moveToNext()) {
+                if (itemsArray.length() >= 1500) break;
+                String childId = idIdx >= 0 ? cursor.getString(idIdx) : null;
+                String name = nameIdx >= 0 ? cursor.getString(nameIdx) : null;
+                String mime = mimeIdx >= 0 ? cursor.getString(mimeIdx) : null;
+                long size = sizeIdx >= 0 ? cursor.getLong(sizeIdx) : 0L;
+                long lastModified = modIdx >= 0 ? cursor.getLong(modIdx) : 0L;
+                if (childId == null || name == null) continue;
+
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    if (name.startsWith(".") || "node_modules".equals(name)) continue;
+                    String subPath = folderPath.isEmpty() ? name : (folderPath + "/" + name);
+                    collectFolderMetadataRecursive(treeUri, childId, subPath, depth + 1, itemsArray);
+                    continue;
+                }
+                if (!isSupportedFile(name)) continue;
+
+                Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId);
+                try {
+                    JSONObject item = new JSONObject();
+                    item.put("name", name);
+                    item.put("folder", folderPath);
+                    item.put("uri", fileUri.toString());
+                    item.put("mime", mime != null ? mime : "");
+                    item.put("size", size);
+                    item.put("lastModified", lastModified);
+                    itemsArray.put(item);
+                } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void loadFolderMetadataAsync(Uri treeUri) {
+        new Thread(() -> {
+            try {
+                String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
+                String folderLabel = treeDocId != null && treeDocId.contains(":")
+                    ? treeDocId.substring(treeDocId.indexOf(':') + 1)
+                    : "Folder";
+                if (folderLabel.isEmpty()) folderLabel = "Documents";
+
+                JSONArray itemsArray = new JSONArray();
+                collectFolderMetadataRecursive(treeUri, treeDocId, folderLabel, 0, itemsArray);
+
+                JSONObject payload = new JSONObject();
+                payload.put("folderName", folderLabel);
+                payload.put("items", itemsArray);
+                dispatchWebEvent("mdviewer:gallery-metadata", payload.toString());
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
     private void handleIncomingIntent(Intent intent, boolean dispatchImmediately) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
             return;
@@ -241,6 +318,33 @@ public class MainActivity extends BridgeActivity {
             String uriStr = prefs.getString(KEY_FOLDER_URI, null);
             if (uriStr == null || uriStr.isEmpty()) return false;
             loadFolderUriAsync(Uri.parse(uriStr));
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean listSavedFolderMetadata() {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String uriStr = prefs.getString(KEY_FOLDER_URI, null);
+            if (uriStr == null || uriStr.isEmpty()) return false;
+            loadFolderMetadataAsync(Uri.parse(uriStr));
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean openDocumentUri(String uriString) {
+            if (uriString == null || uriString.isEmpty()) return false;
+            new Thread(() -> {
+                try {
+                    Uri uri = Uri.parse(uriString);
+                    try (InputStream is = getContentResolver().openInputStream(uri)) {
+                        if (is == null) return;
+                        String name = resolveDisplayName(uri);
+                        String mime = getContentResolver().getType(uri);
+                        String json = buildFilePayload(name, mime, readStreamBytes(is)).toString();
+                        dispatchWebEvent("mdviewer:open-external-file", json);
+                    }
+                } catch (Exception ignored) {}
+            }).start();
             return true;
         }
     }

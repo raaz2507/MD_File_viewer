@@ -1,6 +1,6 @@
 {
-	"name": "Universal Markdown & Diagram Reader",
-	"short_name": "MD Reader",
+	"name": "Mera Markdown Reader",
+	"short_name": "Mera MD Reader",
 	"description": "2.5D translucent glassmorphic Markdown, Mermaid v13 Diagram & LaTeX Math reader.",
 	"start_url": "./index.html",
 	"scope": "./",

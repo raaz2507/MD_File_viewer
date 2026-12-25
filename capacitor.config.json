@@ -1,6 +1,6 @@
 {
   "appId": "com.raaz.mdfileviewer",
-  "appName": "Markdown Reader",
+  "appName": "Mera Markdown Reader",
   "webDir": "www",
   "plugins": {
     "SystemBars": {

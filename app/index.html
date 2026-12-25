@@ -4,25 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#6366f1">
-    <title>Universal Markdown &amp; Diagram Reader</title>
+    <title>Mera Markdown Reader</title>
     <meta name="description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
 
     <!-- Open Graph / WhatsApp / Telegram Link Preview -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Markdown Reader">
+    <meta property="og:site_name" content="Mera Markdown Reader">
     <meta property="og:url" content="https://raaz2507.github.io/MD_File_viewer/">
-    <meta property="og:title" content="Markdown Reader — Read More. Anywhere.">
+    <meta property="og:title" content="Mera Markdown Reader — Read More. Anywhere.">
     <meta property="og:description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
     <meta property="og:image" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
     <meta property="og:image:secure_url" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Markdown Reader — Read More. Anywhere.">
+    <meta property="og:image:alt" content="Mera Markdown Reader — Read More. Anywhere.">
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Markdown Reader — Read More. Anywhere.">
+    <meta name="twitter:title" content="Mera Markdown Reader — Read More. Anywhere.">
     <meta name="twitter:description" content="Read Markdown, PDFs, Code, Mermaid diagrams &amp; LaTeX math offline anywhere.">
     <meta name="twitter:image" content="https://raaz2507.github.io/MD_File_viewer/og-preview.jpg">
 
@@ -53,15 +53,6 @@
         })();
     </script>
     <link rel="stylesheet" href="css/viewer.css">
-    <link rel="stylesheet" href="lib/katex/katex.min.css">
-    <script defer src="lib/marked/marked.min.js"></script>
-    <script defer src="lib/emoji/marked-emoji.min.js"></script>
-    <script defer src="lib/emoji/gemoji-map.js"></script>
-    <script defer src="lib/mermaid/mermaid.min.js"></script>
-    <script defer src="lib/roughjs/rough.js"></script>
-    <script defer src="lib/katex/katex.min.js"></script>
-    <script defer src="lib/katex/contrib/auto-render.min.js"></script>
-    <script defer src="lib/highlightjs/highlight.min.js"></script>
     <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -86,6 +77,14 @@
                     <button id="btn-open-external-file" class="btn-picker" title="Open single or multiple files"><span class="mdv-icon mdv-icon--file-text" aria-hidden="true"></span> <span data-i18n="files.btnFiles">Files</span></button>
                     <button id="btn-open-external-folder" class="btn-picker" title="Open entire folder of files"><span class="mdv-icon mdv-icon--folder" aria-hidden="true"></span> <span data-i18n="files.btnFolder">Folder</span></button>
                     <button id="btn-refresh-folder" class="btn-picker btn-picker--icon" data-i18n-title="files.btnRefreshTitle" title="Refresh Saved Folder" hidden><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span></button>
+                    <button id="btn-open-android-gallery" class="btn-picker btn-picker--icon" title="Open Document Library" hidden>📚</button>
+                </div>
+                <div class="url-picker-row">
+                    <input type="url" id="url-file-input" class="url-picker-input" placeholder="Paste GitHub or file URL..." aria-label="Open file from URL">
+                    <button type="button" id="btn-open-url" class="btn-picker btn-picker--url" title="Open file from URL (GitHub, Raw, MD, Code, PDF)">
+                        <span class="mdv-icon mdv-icon--globe" aria-hidden="true"></span>
+                        <span>Open</span>
+                    </button>
                 </div>
             </div>
 
@@ -220,11 +219,11 @@
             <!-- Left-Side Vertical Rail Buttons (Desktop: Left; Mobile: 1st-3rd) -->
             <div class="side-rail side-rail--left" aria-label="Workspace, Index and Editor">
                 <button id="btn-expand-sidebar" class="side-rail-btn" title="Open Files &amp; Workspace (Ctrl+B)">
-                    <img class="side-rail-icon" src="assets/icons/files.svg" alt="" width="20" height="20">
+                    <span class="mdv-icon mdv-icon--files side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Files</span>
                 </button>
                 <button id="btn-toggle-outline" class="side-rail-btn" title="Open Document Index">
-                    <img class="side-rail-icon" src="assets/icons/index.svg" alt="" width="20" height="20">
+                    <span class="mdv-icon mdv-icon--index side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Index</span>
                 </button>
                 <button id="btn-toggle-editor" class="side-rail-btn" title="Open Live Markdown Editor (Ctrl+E)">
@@ -235,15 +234,15 @@
             <!-- Right-Side Vertical Rail Buttons (Desktop: Right; Mobile: 4th-6th) -->
             <div class="side-rail" aria-label="Diagram Status, Controls and Print">
                 <button id="btn-toggle-status" class="side-rail-btn" title="Open Diagram Status List">
-                    <img class="side-rail-icon" src="assets/icons/status.svg" alt="" width="20" height="20">
+                    <span class="mdv-icon mdv-icon--status side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Status</span>
                 </button>
                 <button id="btn-toggle-controls" class="side-rail-btn" title="Toggle Controls Panel">
-                    <img class="side-rail-icon" src="assets/icons/controls.svg" alt="" width="20" height="20">
+                    <span class="mdv-icon mdv-icon--controls side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Controls</span>
                 </button>
                 <button id="btn-toggle-print" class="side-rail-btn" title="Open Print &amp; PDF Setup">
-                    <img class="side-rail-icon" src="assets/icons/print.svg" alt="" width="20" height="20">
+                    <span class="mdv-icon mdv-icon--print side-rail-icon" aria-hidden="true"></span>
                     <span class="side-rail-label">Print</span>
                 </button>
                 <button id="btn-toggle-danger" class="side-rail-btn side-rail-btn--danger" title="Danger Zone: Clear Storage &amp; Reset">
@@ -263,7 +262,18 @@
                 <button id="btn-collapse-controls" title="Close Controls Panel (Esc)"><span class="mdv-icon mdv-icon--close" aria-hidden="true"></span></button>
             </div>
             <div class="nav-list app-toolbar">
-                <div class="toolbar-actions">
+                <div class="controls-folder-tabs" id="controls-folder-tabs" role="tablist" aria-label="Controls Sections">
+                    <button type="button" class="controls-folder-tab is-active" data-ctrl-tab="text" role="tab" aria-selected="true">
+                        <span data-i18n="controls.textLegend">Text</span>
+                    </button>
+                    <button type="button" class="controls-folder-tab" data-ctrl-tab="code" role="tab" aria-selected="false">
+                        <span data-i18n="controls.codeLegend">Code</span>
+                    </button>
+                    <button type="button" class="controls-folder-tab" data-ctrl-tab="diagrams" role="tab" aria-selected="false">
+                        <span>Mermaid</span>
+                    </button>
+                </div>
+                <div class="toolbar-actions" id="controls-toolbar-actions" data-active-tab="text">
                     <fieldset class="toolbar-fieldset toolbar-fieldset--text" role="region" aria-labelledby="legend-text">
                         <legend id="legend-text" data-i18n="controls.textLegend">Text</legend>
                         <div class="control-group font-size-popover-wrap" id="font-size-popover-wrap">
@@ -301,6 +311,21 @@
                         </div>
 
                         <button id="btn-soft-breaks" class="mdv-switch-btn" type="button" title="Treat single Enter line breaks as &lt;br&gt; (marked.breaks)" aria-pressed="false"><span data-i18n="controls.softBreaks">Soft Breaks</span><span class="mdv-switch" aria-hidden="true"></span></button>
+                        <div class="layout-action-row" role="group" aria-label="Layout Import and Export">
+                            <span class="layout-sub-label">Layout</span>
+                            <button id="btn-export-doc-layout" class="btn-icon-round" type="button" title="Export Diagram Layouts (.json)" aria-label="Export Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/download.svg" alt="" width="15" height="15">
+                            </button>
+                            <button id="btn-import-doc-layout" class="btn-icon-round" type="button" title="Import Diagram Layouts (.json)" aria-label="Import Diagram Layouts">
+                                <img class="btn-svg-icon" src="assets/icons/upload.svg" alt="" width="15" height="15">
+                            </button>
+                        </div>
+                        <div class="view-mode-slider layout-mode-slider" id="layout-mode-slider" role="radiogroup" aria-label="Diagram Layout Mode">
+                            <span class="view-mode-thumb" aria-hidden="true"></span>
+                            <button type="button" class="view-mode-btn" data-layout-mode="default" role="radio" aria-checked="false" title="Use Default Mermaid Layout">Default</button>
+                            <button type="button" class="view-mode-btn" data-layout-mode="custom" role="radio" aria-checked="true" title="Use Custom / Loaded Layout">Custom</button>
+                        </div>
+                        <input type="file" id="input-import-doc-layout" accept=".json" hidden>
                     </fieldset>
 
                     <fieldset class="toolbar-fieldset toolbar-fieldset--code" role="region" aria-labelledby="legend-code">
@@ -319,14 +344,14 @@
                                 <span data-i18n="controls.lineStart">Start</span>
                                 <input id="input-line-num-start" type="number" min="0" max="99999" value="1" aria-label="Start Line Number">
                             </label>
-                            <label class="code-custom-field" title="Line Number Format">
+                            <div class="code-custom-field" title="Line Number Format">
                                 <span data-i18n="controls.lineFormat">Format</span>
                                 <select id="select-line-num-format" aria-label="Line Number Format">
                                     <option value="normal">1, 2, 3</option>
                                     <option value="pad3">001, 002</option>
                                     <option value="auto">Auto Pad</option>
                                 </select>
-                            </label>
+                            </div>
                             <label class="code-custom-color" title="Line Number Color">
                                 <span data-i18n="controls.lineColor">Color</span>
                                 <input id="input-line-num-color" type="color" value="#94a3b8" aria-label="Line Number Color">
@@ -338,25 +363,6 @@
                             <input id="input-code-zebra-color" type="color" value="#6366f1" title="Choose Alternate Line Color" aria-label="Alternate Line Color">
                             <button id="btn-reset-code-zebra" type="button" class="btn-mini-reset" title="Reset Alternate Line Color"><span class="mdv-icon mdv-icon--refresh" aria-hidden="true"></span></button>
                         </div>
-                    </fieldset>
-
-                    <fieldset class="toolbar-fieldset toolbar-fieldset--doc" role="region" aria-labelledby="legend-doc">
-                        <legend id="legend-doc">Document</legend>
-                        <div class="layout-action-row" role="group" aria-label="Layout Import and Export">
-                            <span class="layout-sub-label">Layout</span>
-                            <button id="btn-export-doc-layout" class="btn-icon-round" type="button" title="Export Diagram Layouts (.json)" aria-label="Export Diagram Layouts">
-                                <img class="btn-svg-icon" src="assets/icons/download.svg" alt="" width="15" height="15">
-                            </button>
-                            <button id="btn-import-doc-layout" class="btn-icon-round" type="button" title="Import Diagram Layouts (.json)" aria-label="Import Diagram Layouts">
-                                <img class="btn-svg-icon" src="assets/icons/upload.svg" alt="" width="15" height="15">
-                            </button>
-                        </div>
-                        <div class="view-mode-slider layout-mode-slider" id="layout-mode-slider" role="radiogroup" aria-label="Diagram Layout Mode">
-                            <span class="view-mode-thumb" aria-hidden="true"></span>
-                            <button type="button" class="view-mode-btn" data-layout-mode="default" role="radio" aria-checked="false" title="Use Default Mermaid Layout">Default</button>
-                            <button type="button" class="view-mode-btn" data-layout-mode="custom" role="radio" aria-checked="true" title="Use Custom / Loaded Layout">Custom</button>
-                        </div>
-                        <input type="file" id="input-import-doc-layout" accept=".json" hidden>
                     </fieldset>
 
                     <fieldset class="toolbar-fieldset toolbar-fieldset--diagrams" role="region" aria-labelledby="legend-diagrams">
@@ -378,7 +384,7 @@
                         </div>
 
                         <div class="diagram-ctrl-grid">
-                            <label class="diagram-ctrl-row">
+                            <div class="diagram-ctrl-row">
                                 <span>Curve</span>
                                 <select id="select-mermaid-curve" aria-label="Flowchart Curve">
                                     <option value="basis">Basis (Smooth)</option>
@@ -387,8 +393,8 @@
                                     <option value="stepAfter">Step After</option>
                                     <option value="monotoneX">Monotone</option>
                                 </select>
-                            </label>
-                            <label class="diagram-ctrl-row">
+                            </div>
+                            <div class="diagram-ctrl-row">
                                 <span>Direction</span>
                                 <select id="select-mermaid-dir" aria-label="Flowchart Direction">
                                     <option value="auto">Auto (Code)</option>
@@ -397,15 +403,15 @@
                                     <option value="BT">BT ⬆</option>
                                     <option value="RL">RL ⬅</option>
                                 </select>
-                            </label>
-                            <label class="diagram-ctrl-row">
+                            </div>
+                            <div class="diagram-ctrl-row">
                                 <span>Spacing</span>
                                 <select id="select-mermaid-spacing" aria-label="Diagram Spacing">
                                     <option value="compact">Compact</option>
                                     <option value="normal" selected>Normal</option>
                                     <option value="spacious">Spacious</option>
                                 </select>
-                            </label>
+                            </div>
                             <div class="diagram-ctrl-row">
                                 <span>Font</span>
                                 <div class="diagram-font-combobox" id="global-mermaid-font-combobox">
@@ -423,14 +429,6 @@
                                     </ul>
                                 </div>
                             </div>
-                            <label class="diagram-ctrl-row">
-                                <span>Roughness</span>
-                                <select id="select-mermaid-roughness" aria-label="Sketch Roughness">
-                                    <option value="0.7">Subtle</option>
-                                    <option value="1.5" selected>Normal</option>
-                                    <option value="2.6">Wild</option>
-                                </select>
-                            </label>
                         </div>
 
                         <div class="diagram-toggle-row">

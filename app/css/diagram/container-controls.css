@@ -325,6 +325,11 @@ html[data-mermaid-style="sketch"] .diagram-wrapper:not(.has-custom-settings) .me
 .diagram-wrapper {
 	&.is-resizing {
 		user-select: none;
+
+		& .diagram-viewport svg,
+		& .diagram-viewport .image-stage img {
+			transition: none !important;
+		}
 	}
 
 	&.is-fullscreen .media-resize-handles {

@@ -1,3 +1,4 @@
+import hljs from "../core/hljs-setup.js";
 import { MDViewerConfig } from "../config.js";
 import { MDVDomUtils } from "../core/dom-utils.js";
 import { MDVStorageUtils } from "../core/storage-utils.js";
@@ -50,10 +51,21 @@ export class CodeBlockEnhancer {
 				codeEl.classList.remove(rawLangClass);
 				codeEl.classList.add(`language-${lang}`);
 			}
-			const isPlainOrPseudo = !lang || lang === "text" || lang === "plaintext" || lang === "txt" || lang === "pseudocode";
-			if (isPlainOrPseudo) {
+			const isExplicitPlain = lang === "text" || lang === "plaintext" || lang === "txt" || lang === "pseudocode";
+			let displayLang = lang;
+			if (isExplicitPlain) {
 				this.highlightPseudocode(codeEl);
-			} else if (typeof hljs !== "undefined" && hljs.getLanguage(lang)) {
+			} else if (!lang) {
+				const sample = codeEl.textContent || "";
+				const autoResult = sample.trim().length >= 16 ? hljs.highlightAuto(sample, hljs.listLanguages()) : null;
+				if (autoResult && autoResult.language && autoResult.language !== "plaintext" && autoResult.relevance >= 5) {
+					codeEl.innerHTML = autoResult.value;
+					codeEl.classList.add("hljs", `language-${autoResult.language}`);
+					displayLang = autoResult.language;
+				} else {
+					this.highlightPseudocode(codeEl);
+				}
+			} else if (hljs.getLanguage(lang)) {
 				hljs.highlightElement(codeEl);
 			}
 			const pre = codeEl.parentElement;
@@ -63,7 +75,7 @@ export class CodeBlockEnhancer {
 			wrap.className = "code-block-wrap";
 			const blockIdx = String(++codeBlockIdx);
 			wrap.dataset.codeIndex = blockIdx;
-			wrap.dataset.codeLang = (lang || "CODE").toUpperCase();
+			wrap.dataset.codeLang = (displayLang || "CODE").toUpperCase();
 			const savedOverride = this.getBlockOverride(blockIdx);
 			if (savedOverride?.theme) wrap.dataset.codeTheme = savedOverride.theme;
 			if (savedOverride?.bg) wrap.dataset.codeBg = savedOverride.bg;
@@ -322,7 +334,7 @@ export class CodeBlockEnhancer {
 			const rows = container.querySelectorAll(":scope > .code-line-row");
 			const total = rows.length;
 			rows.forEach((row, idx) => {
-				const numEl = row.querySelector(":scope > .code-line-num");
+				const numEl = row.querySelector(":scope > .code-line-num .code-line-num-val");
 				if (numEl) numEl.textContent = this.formatLineNumber(idx + 1, total);
 			});
 		});
@@ -344,31 +356,119 @@ export class CodeBlockEnhancer {
 		return set;
 	}
 
+	computeFoldRanges(plainLines, lang = "") {
+		const isIndentLang = lang === "python" || lang === "yaml" || lang === "yml";
+		const ranges = new Map();
+		const indents = plainLines.map((l) => {
+			const m = l.match(/^[ \t]*/);
+			return m ? m[0].replace(/\t/g, "    ").length : 0;
+		});
+
+		for (let i = 0; i < plainLines.length; i++) {
+			const trimmed = plainLines[i].trim();
+			if (!trimmed) continue;
+
+			if (isIndentLang) {
+				if (!trimmed.endsWith(":")) continue;
+				const baseIndent = indents[i];
+				let end = i;
+				for (let j = i + 1; j < plainLines.length; j++) {
+					const t = plainLines[j].trim();
+					if (!t) continue;
+					if (indents[j] > baseIndent) end = j;
+					else break;
+				}
+				if (end > i) ranges.set(i, end);
+			} else if (/[{\[]\s*$/.test(trimmed) && !/[}\]]\s*;?\s*$/.test(trimmed)) {
+				let depth = 0;
+				for (let j = i; j < plainLines.length; j++) {
+					for (const ch of plainLines[j]) {
+						if (ch === "{" || ch === "[") depth++;
+						else if (ch === "}" || ch === "]") depth--;
+					}
+					if (depth <= 0 && j > i) {
+						ranges.set(i, j);
+						break;
+					}
+				}
+			}
+		}
+		return ranges;
+	}
+
 	renderLineRows(pre, codeEl, html, highlightedSet = new Set()) {
 		const lines = this.splitHighlightedHtmlLines(html);
 		const total = Math.max(1, lines.length);
+		const wrap = pre.closest(".code-block-wrap");
+		const lang = (wrap?.dataset?.codeLang || "").toLowerCase();
+		const plainLines = lines.map((h) => h.replace(/<[^>]+>/g, ""));
+		const foldRanges = lines.length > 2 ? this.computeFoldRanges(plainLines, lang) : new Map();
+
 		codeEl.innerHTML = "";
 		codeEl.classList.add("code-lines-container");
 		pre.classList.add("has-line-gutter");
 
+		const rowRefs = [];
 		const frag = document.createDocumentFragment();
 		lines.forEach((lineHtml, idx) => {
 			const lineNum1 = idx + 1;
 			const row = document.createElement("div");
 			row.className = "code-line-row";
+			row.dataset.line = String(lineNum1);
 			if (lineNum1 % 2 === 0) row.classList.add("is-even");
 			if (highlightedSet.has(lineNum1)) row.classList.add("is-highlighted");
 
 			const numSpan = document.createElement("span");
 			numSpan.className = "code-line-num";
-			numSpan.setAttribute("aria-hidden", "true");
-			numSpan.textContent = this.formatLineNumber(lineNum1, total);
+			numSpan.title = `Line ${lineNum1} (click to highlight)`;
+
+			const numText = document.createElement("span");
+			numText.className = "code-line-num-val";
+			numText.textContent = this.formatLineNumber(lineNum1, total);
+			numSpan.appendChild(numText);
+
+			const foldEnd = foldRanges.get(idx);
+			if (foldEnd !== undefined && foldEnd > idx) {
+				const foldBtn = document.createElement("button");
+				foldBtn.type = "button";
+				foldBtn.className = "code-fold-btn";
+				foldBtn.textContent = "▾";
+				foldBtn.title = "Fold / Unfold block";
+				foldBtn.setAttribute("aria-expanded", "true");
+				foldBtn.addEventListener("click", (e) => {
+					e.stopPropagation();
+					const willFold = !row.classList.contains("is-folded");
+					row.classList.toggle("is-folded", willFold);
+					foldBtn.textContent = willFold ? "▸" : "▾";
+					foldBtn.setAttribute("aria-expanded", String(!willFold));
+					if (willFold) {
+						row.dataset.foldedSummary = `... (${foldEnd - idx} lines)`;
+					} else {
+						delete row.dataset.foldedSummary;
+					}
+					for (let k = idx + 1; k <= foldEnd; k++) {
+						rowRefs[k]?.classList.toggle("is-folded-hidden", willFold);
+					}
+				});
+				numSpan.appendChild(foldBtn);
+			}
+
+			numSpan.addEventListener("click", () => {
+				document.querySelectorAll(".doc-container .code-line-row.is-line-targeted").forEach((el) => {
+					el.classList.remove("is-line-targeted");
+				});
+				row.classList.add("is-line-targeted");
+				try {
+					history.replaceState(null, "", `#L${lineNum1}`);
+				} catch {}
+			});
 
 			const textSpan = document.createElement("span");
 			textSpan.className = "code-line-text";
 			textSpan.innerHTML = lineHtml || " ";
 
 			row.append(numSpan, textSpan);
+			rowRefs.push(row);
 			frag.appendChild(row);
 		});
 		codeEl.appendChild(frag);

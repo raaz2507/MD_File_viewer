@@ -233,9 +233,15 @@
 		color: var(--text-primary);
 	}
 
-	& select {
-		padding: 3px 4px;
+	& select,
+	& .mdv-select-trigger {
+		padding: 3px 6px;
 		font-size: var(--fs-xs);
+		border-radius: var(--radius-sm);
+		border: var(--border-default);
+		background: var(--btn-surface);
+		color: var(--text-primary);
+		cursor: pointer;
 	}
 }
 

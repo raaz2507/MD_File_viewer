@@ -2,11 +2,10 @@ import { DiagramLayoutStore } from "./diagram/diagram-layout-store.js";
 import { DiagramViewport } from "./diagram/diagram-viewport.js";
 import { DiagramNodeMover } from "./diagram/diagram-node-mover.js";
 import { MermaidRenderer } from "./diagram/mermaid-renderer.js";
-import { DiagramSketchStyler } from "./diagram/sketch-styler.js";
 import { DiagramSettingsController } from "./diagram/diagram-settings-controller.js";
 
 /**
- * Facade coordinating Mermaid rendering, RoughJS sketching, viewport controls,
+ * Facade coordinating Mermaid rendering, viewport controls,
  * node moving, layout persistence, and SVG/PNG export (SRP + DRY).
  */
 export class DiagramEngine {
@@ -59,9 +58,7 @@ export class DiagramEngine {
 		const eff = this.renderer.getEffectiveConfig(wrapper);
 		wrapper.classList.toggle("has-custom-settings", eff.hasOverride);
 		wrapper.dataset.diagramStyle = eff.style || "auto";
-		if (eff.style === "sketch") {
-			DiagramSketchStyler.apply(svg, eff.settings?.roughness || 1.5);
-		} else if (eff.style === "pastel") {
+		if (eff.style === "pastel") {
 			this.renderer.applyPastelPalette(svg);
 		}
 		this.bindLocalSettings(wrapper);
@@ -79,8 +76,6 @@ export class DiagramEngine {
 		const dirSel = panel.querySelector(".local-mermaid-dir");
 		const spacingSel = panel.querySelector(".local-mermaid-spacing");
 		const fontComboboxEl = panel.querySelector(".local-mermaid-font-combobox");
-		const roughSel = panel.querySelector(".local-mermaid-roughness");
-		const roughField = panel.querySelector(".local-roughness-field");
 		const badgeEl = panel.querySelector(".diagram-local-badge");
 		const btnUseGlobal = panel.querySelector(".btn-diagram-use-global");
 		const toggleBtns = Array.from(panel.querySelectorAll(".local-toggle-btn"));
@@ -129,12 +124,6 @@ export class DiagramEngine {
 			}
 			if (spacingSel) spacingSel.value = s.spacing || "normal";
 			fontCtrl?.sync(s.fontSize || 14);
-			if (roughSel) {
-				const isSketch = eff.style === "sketch";
-				roughSel.value = String(s.roughness || 1.5);
-				roughSel.disabled = !isSketch;
-				roughField?.classList.toggle("is-disabled", !isSketch);
-			}
 			toggleBtns.forEach((btn) => {
 				const key = btn.dataset.setting;
 				const val = key === "showSequenceNumbers" ? Boolean(s[key]) : s[key] !== false;
@@ -152,8 +141,7 @@ export class DiagramEngine {
 			[styleSel, "style", (v) => v],
 			[curveSel, "curve", (v) => v],
 			[dirSel, "direction", (v) => v],
-			[spacingSel, "spacing", (v) => v],
-			[roughSel, "roughness", Number]
+			[spacingSel, "spacing", (v) => v]
 		];
 		selectBindings.forEach(([el, key, cast]) => {
 			el?.addEventListener("change", () => void applyOverrideChange({ [key]: cast(el.value) }));

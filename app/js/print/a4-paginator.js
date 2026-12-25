@@ -90,6 +90,9 @@ export class A4Paginator {
 					currentPage.appendChild(nextEl);
 					i = nextIdx;
 				}
+				if (typeof node._applyFit === "function") {
+					node._applyFit();
+				}
 				currentPage = createPage();
 				continue;
 			}
@@ -105,6 +108,64 @@ export class A4Paginator {
 							activeList.appendChild(li);
 							if (isOverflowing(currentPage)) {
 								activeList.removeChild(li);
+
+								const nestedList = Array.from(li.children).find((el) => el.tagName === "UL" || el.tagName === "OL");
+								const nestedItems = nestedList ? Array.from(nestedList.children) : [];
+								if (nestedList && nestedItems.length > 1) {
+									nestedList.innerHTML = "";
+									activeList.appendChild(li);
+									if (!isOverflowing(currentPage)) {
+										let activeNested = nestedList;
+										let movedToNewPage = false;
+										for (const subLi of nestedItems) {
+											activeNested.appendChild(subLi);
+											if (isOverflowing(currentPage)) {
+												activeNested.removeChild(subLi);
+												if (!movedToNewPage && activeNested.children.length === 0) {
+													activeList.removeChild(li);
+													if (activeList.children.length === 0 && currentPage.childNodes.length > 1) {
+														currentPage.removeChild(activeList);
+													}
+													currentPage = createPage();
+													if (activeList.children.length === 0) {
+														currentPage.appendChild(activeList);
+													} else {
+														const contList = document.createElement(node.tagName);
+														contList.className = node.className;
+														contList.setAttribute("data-split-list", "true");
+														currentPage.appendChild(contList);
+														activeList = contList;
+													}
+													activeList.appendChild(li);
+													activeNested.appendChild(subLi);
+													movedToNewPage = true;
+												} else {
+													currentPage = createPage();
+													const contList = document.createElement(node.tagName);
+													contList.className = node.className;
+													contList.setAttribute("data-split-list", "true");
+													const contWrapperLi = document.createElement("li");
+													contWrapperLi.setAttribute("data-split-nested-item", "true");
+													contWrapperLi.style.listStyle = "none";
+													const contNested = document.createElement(nestedList.tagName);
+													contNested.className = nestedList.className;
+													contNested.setAttribute("data-split-nested-list", "true");
+													contWrapperLi.appendChild(contNested);
+													contList.appendChild(contWrapperLi);
+													currentPage.appendChild(contList);
+													activeList = contList;
+													activeNested = contNested;
+													activeNested.appendChild(subLi);
+													movedToNewPage = true;
+												}
+											}
+										}
+										continue;
+									}
+									activeList.removeChild(li);
+									nestedItems.forEach((subLi) => nestedList.appendChild(subLi));
+								}
+
 								if (activeList.children.length === 0 && currentPage.childNodes.length > 1) {
 									currentPage.removeChild(activeList);
 								}
@@ -172,6 +233,76 @@ export class A4Paginator {
 						currentPage = createPage();
 						currentPage.appendChild(node);
 					}
+				}
+				continue;
+			}
+
+			if (node.nodeType === Node.ELEMENT_NODE && node.classList?.contains("code-block-wrap")) {
+				const pre = node.querySelector("pre");
+				const codeEl = pre?.querySelector(":scope > code.code-lines-container");
+				const rows = codeEl ? Array.from(codeEl.children) : [];
+				currentPage.appendChild(node);
+				if (codeEl && rows.length > 1 && isOverflowing(currentPage)) {
+					let remaining = rows;
+					let activeWrap = node;
+					let activeContainer = codeEl;
+					while (remaining.length > 0) {
+						activeContainer.replaceChildren(...remaining);
+						if (!isOverflowing(currentPage)) break;
+
+						let low = 1;
+						let high = remaining.length - 1;
+						let best = 0;
+						while (low <= high) {
+							const mid = (low + high) >> 1;
+							activeContainer.replaceChildren(...remaining.slice(0, mid));
+							if (isOverflowing(currentPage)) {
+								high = mid - 1;
+							} else {
+								best = mid;
+								low = mid + 1;
+							}
+						}
+
+						if (best === 0 && activeWrap === node && currentPage.childNodes.length > 1) {
+							currentPage.removeChild(activeWrap);
+							const prevEl = currentPage.lastElementChild;
+							const keepWithNext = prevEl && /^H[1-6]$/.test(prevEl.tagName) && currentPage.childNodes.length > 1;
+							if (keepWithNext) currentPage.removeChild(prevEl);
+							currentPage = createPage();
+							if (keepWithNext) currentPage.appendChild(prevEl);
+							currentPage.appendChild(activeWrap);
+							continue;
+						}
+
+						const take = Math.max(1, best);
+						activeContainer.replaceChildren(...remaining.slice(0, take));
+						remaining = remaining.slice(take);
+						if (remaining.length === 0) break;
+
+						currentPage = createPage();
+						const contWrap = document.createElement("div");
+						contWrap.className = node.className;
+						contWrap.setAttribute("data-split-code", "true");
+						if (node.dataset.codeTheme) contWrap.dataset.codeTheme = node.dataset.codeTheme;
+						if (node.dataset.codeBg) contWrap.dataset.codeBg = node.dataset.codeBg;
+						if (node.dataset.codeLang) contWrap.dataset.codeLang = node.dataset.codeLang;
+						const contPre = pre.cloneNode(false);
+						const contCode = codeEl.cloneNode(false);
+						contPre.appendChild(contCode);
+						contWrap.appendChild(contPre);
+						currentPage.appendChild(contWrap);
+						activeWrap = contWrap;
+						activeContainer = contCode;
+					}
+				} else if (isOverflowing(currentPage) && currentPage.childNodes.length > 1) {
+					currentPage.removeChild(node);
+					const prevEl = currentPage.lastElementChild;
+					const keepWithNext = prevEl && /^H[1-6]$/.test(prevEl.tagName) && currentPage.childNodes.length > 1;
+					if (keepWithNext) currentPage.removeChild(prevEl);
+					currentPage = createPage();
+					if (keepWithNext) currentPage.appendChild(prevEl);
+					currentPage.appendChild(node);
 				}
 				continue;
 			}
@@ -384,7 +515,20 @@ export class A4Paginator {
 					fragment.lastElementChild?.tagName === child.tagName
 				) {
 					while (child.firstChild) {
-						fragment.lastElementChild.appendChild(child.firstChild);
+						const item = child.firstChild;
+						if (item.nodeType === Node.ELEMENT_NODE && item.getAttribute("data-split-nested-item") === "true") {
+							const splitNested = item.querySelector("[data-split-nested-list='true']");
+							const prevLi = fragment.lastElementChild.lastElementChild;
+							const prevNested = prevLi ? Array.from(prevLi.children).find((el) => el.tagName === splitNested?.tagName) : null;
+							if (splitNested && prevNested) {
+								while (splitNested.firstChild) {
+									prevNested.appendChild(splitNested.firstChild);
+								}
+								item.remove();
+								continue;
+							}
+						}
+						fragment.lastElementChild.appendChild(item);
 					}
 					child.remove();
 				} else if (
@@ -397,6 +541,18 @@ export class A4Paginator {
 					const splitRows = child.querySelectorAll("table tbody tr");
 					if (prevTbody) {
 						splitRows.forEach((tr) => prevTbody.appendChild(tr));
+					}
+					child.remove();
+				} else if (
+					child.nodeType === Node.ELEMENT_NODE &&
+					child.classList?.contains("code-block-wrap") &&
+					child.getAttribute("data-split-code") === "true" &&
+					fragment.lastElementChild?.classList?.contains("code-block-wrap")
+				) {
+					const prevContainer = fragment.lastElementChild.querySelector(".code-lines-container");
+					const splitRows = child.querySelectorAll(".code-lines-container > .code-line-row");
+					if (prevContainer) {
+						splitRows.forEach((row) => prevContainer.appendChild(row));
 					}
 					child.remove();
 				} else if (

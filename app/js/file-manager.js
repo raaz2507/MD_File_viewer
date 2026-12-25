@@ -32,6 +32,20 @@ export class FileNavigationManager {
 		});
 
 		this.btnRefreshFolder = document.getElementById("btn-refresh-folder");
+		this.urlFileInput = document.getElementById("url-file-input");
+		this.btnOpenUrl = document.getElementById("btn-open-url");
+
+		const triggerUrlOpen = () => {
+			const val = this.urlFileInput?.value?.trim();
+			if (val) void this.openFromUrl(val);
+		};
+		this.btnOpenUrl?.addEventListener("click", triggerUrlOpen);
+		this.urlFileInput?.addEventListener("keydown", (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				triggerUrlOpen();
+			}
+		});
 		const updateRefreshVisibility = () => {
 			if (!this.btnRefreshFolder) return;
 			const hasAndroidFolder = Boolean(window.AndroidFileBridge?.hasSavedFolder?.());
@@ -129,8 +143,15 @@ export class FileNavigationManager {
 	}
 
 	resolveImageUrl(rawSrc) {
-		const activeName = this.entries[this.activeIndex]?.name || "";
-		return this.assetResolver.resolve(rawSrc, activeName);
+		const activeEntry = this.entries[this.activeIndex];
+		const activeName = activeEntry?.name || "";
+		const resolved = this.assetResolver.resolve(rawSrc, activeName);
+		if (resolved === rawSrc && activeEntry?.sourceUrl && rawSrc && !/^(https?:|data:|blob:|#)/i.test(rawSrc)) {
+			try {
+				return new URL(rawSrc, activeEntry.sourceUrl).href;
+			} catch {}
+		}
+		return resolved;
 	}
 
 	loadFilesIntoList(files, categoryTitle, allFiles = files) {
@@ -330,31 +351,132 @@ export class FileNavigationManager {
 	}
 
 	openByRelativePath(rawHref) {
-		if (!rawHref || this.entries.length === 0) return false;
+		if (!rawHref) return false;
 		let clean = rawHref.split(/[?#]/)[0].replace(/\\/g, "/").replace(/^\.\//, "");
 		try {
 			clean = decodeURIComponent(clean);
 		} catch {}
-		const activePath = (this.entries[this.activeIndex]?.name || "").replace(/\\/g, "/");
-		const baseDir = activePath.includes("/") ? activePath.slice(0, activePath.lastIndexOf("/") + 1) : "";
-		const candidates = [baseDir ? baseDir + clean : clean, clean, clean.replace(/^(\.\.\/)+/, "")].map((c) => c.toLowerCase());
-		const baseName = clean.split("/").pop()?.toLowerCase();
 
-		let matchIdx = this.entries.findIndex((entry) => candidates.includes((entry.name || "").replace(/\\/g, "/").toLowerCase()));
-		if (matchIdx === -1 && baseName) {
-			matchIdx = this.entries.findIndex((entry) => (entry.fileName || entry.name || "").toLowerCase() === baseName);
+		const activeEntry = this.entries[this.activeIndex];
+		if (this.entries.length > 0) {
+			const activePath = (activeEntry?.name || "").replace(/\\/g, "/");
+			const baseDir = activePath.includes("/") ? activePath.slice(0, activePath.lastIndexOf("/") + 1) : "";
+			const candidates = [baseDir ? baseDir + clean : clean, clean, clean.replace(/^(\.\.\/)+/, "")].map((c) => c.toLowerCase());
+			const baseName = clean.split("/").pop()?.toLowerCase();
+
+			let matchIdx = this.entries.findIndex((entry) => candidates.includes((entry.name || "").replace(/\\/g, "/").toLowerCase()));
+			if (matchIdx === -1 && baseName) {
+				matchIdx = this.entries.findIndex((entry) => (entry.fileName || entry.name || "").toLowerCase() === baseName);
+			}
+
+			if (matchIdx !== -1) {
+				const buttons = this.navList?.querySelectorAll(".nav-item");
+				if (buttons?.[matchIdx]) {
+					buttons[matchIdx].click();
+					return true;
+				}
+			}
 		}
 
-		if (matchIdx !== -1) {
-			const buttons = this.navList?.querySelectorAll(".nav-item");
-			if (buttons?.[matchIdx]) {
-				buttons[matchIdx].click();
+		// Resolve relative links for remote URL-loaded files or the built-in startup README.md via GitHub
+		const baseUrl =
+			activeEntry?.sourceUrl ||
+			(this.entries.length === 0 ? "https://raw.githubusercontent.com/raaz2507/MD_File_viewer/main/README.md" : null);
+		if (baseUrl) {
+			try {
+				const targetUrl = new URL(rawHref, baseUrl).href;
+				void this.openFromUrl(targetUrl);
 				return true;
-			}
+			} catch {}
 		}
 
 		alert(`"${clean}" is not loaded in the current workspace.\nUse 📂 Folder to open the parent folder containing linked files.`);
 		return false;
+	}
+
+	normalizeExternalUrl(rawUrl) {
+		const trimmed = String(rawUrl || "").trim();
+		const parsed = new URL(trimmed);
+		if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+			throw new Error("Only http:// or https:// URLs are supported.");
+		}
+
+		const host = parsed.hostname.toLowerCase();
+		const parts = parsed.pathname.split("/").filter(Boolean);
+
+		// github.com/<owner>/<repo>/blob/<branch>/<path...> -> raw.githubusercontent.com
+		if ((host === "github.com" || host === "www.github.com") && parts.length >= 2) {
+			const [owner, repo, kind, ...rest] = parts;
+			const cleanRepo = repo.replace(/\.git$/i, "");
+			if (kind === "blob" && rest.length >= 2) {
+				return `https://raw.githubusercontent.com/${owner}/${cleanRepo}/${rest.join("/")}`;
+			}
+			if (kind === "raw" && rest.length >= 2) {
+				return `https://raw.githubusercontent.com/${owner}/${cleanRepo}/${rest.join("/")}`;
+			}
+			if (kind === "tree" && rest.length >= 1) {
+				return `https://raw.githubusercontent.com/${owner}/${cleanRepo}/${rest.join("/")}/README.md`;
+			}
+			if (!kind) {
+				return `https://raw.githubusercontent.com/${owner}/${cleanRepo}/HEAD/README.md`;
+			}
+		}
+
+		// gist.github.com/<user>/<gistId> -> gist.githubusercontent.com/.../raw
+		if (host === "gist.github.com" && parts.length >= 2 && !parts.includes("raw")) {
+			return `https://gist.githubusercontent.com/${parts[0]}/${parts[1]}/raw`;
+		}
+
+		// gitlab.com/<owner>/<repo>/-/blob/<branch>/<path> -> /-/raw/
+		if (host === "gitlab.com" && parsed.pathname.includes("/-/blob/")) {
+			return `${parsed.origin}${parsed.pathname.replace("/-/blob/", "/-/raw/")}${parsed.search}`;
+		}
+
+		return parsed.href;
+	}
+
+	async openFromUrl(rawUrl) {
+		let fetchUrl;
+		try {
+			fetchUrl = this.normalizeExternalUrl(rawUrl);
+		} catch {
+			MDVDomUtils.showToast("Please enter a valid http/https or GitHub URL.");
+			return false;
+		}
+
+		if (this.btnOpenUrl) this.btnOpenUrl.disabled = true;
+		try {
+			const res = await fetch(fetchUrl);
+			if (!res.ok) {
+				throw new Error(`HTTP ${res.status}`);
+			}
+			const contentType = (res.headers.get("content-type") || "").toLowerCase();
+			const urlPath = new URL(fetchUrl).pathname;
+			const rawName = decodeURIComponent(urlPath.split("/").filter(Boolean).pop() || "remote-file.md");
+			const isPdf = contentType.includes("application/pdf") || rawName.toLowerCase().endsWith(".pdf");
+			const fileName = rawName.includes(".") ? rawName : (isPdf ? `${rawName}.pdf` : `${rawName}.md`);
+			const content = isPdf ? new Uint8Array(await res.arrayBuffer()) : await res.text();
+
+			const existingIdx = this.entries.findIndex((e) => e.name === fileName);
+			const nextEntries = [...this.entries];
+			const targetIdx = existingIdx !== -1 ? existingIdx : nextEntries.length;
+			const entry = { name: fileName, fileName, content, sourceUrl: fetchUrl };
+			if (existingIdx !== -1) nextEntries[existingIdx] = entry;
+			else nextEntries.push(entry);
+
+			const baseTitle = (this.categoryTitle || "Remote Files").replace(/\s*\(\d+\)\s*$/, "");
+			const categoryTitle = this.entries.length === 0 ? "Remote Files (1)" : `${baseTitle} (${nextEntries.length})`;
+			this.renderEntries(nextEntries, categoryTitle, targetIdx, true);
+			void this.cacheEntriesForStorage(nextEntries);
+			if (this.urlFileInput) this.urlFileInput.value = "";
+			MDVDomUtils.showToast(`Loaded ${fileName} from URL`);
+			return true;
+		} catch (err) {
+			MDVDomUtils.showToast(`Failed to load URL (${err?.message || "CORS or network error"})`);
+			return false;
+		} finally {
+			if (this.btnOpenUrl) this.btnOpenUrl.disabled = false;
+		}
 	}
 
 	readAndNotify(file, index = 0) {

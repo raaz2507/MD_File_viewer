@@ -1,4 +1,4 @@
-const CACHE_NAME = "mdv-pwa-v0.0.1";
+const CACHE_NAME = "mdv-pwa-v0.0.2";
 
 const PRECACHE_URLS = [
 	"./",
@@ -7,18 +7,7 @@ const PRECACHE_URLS = [
 	"./icons/app-icon.svg",
 	"./icons/icon-192.png",
 	"./icons/icon-512.png",
-	"./lib/katex/katex.min.css",
-	"./lib/katex/katex.min.js",
-	"./lib/katex/contrib/auto-render.min.js",
-	"./lib/highlightjs/github-dark.min.css",
-	"./lib/highlightjs/highlight.min.js",
-	"./lib/marked/marked.min.js",
-	"./lib/emoji/marked-emoji.min.js",
-	"./lib/emoji/gemoji-map.js",
-	"./lib/mermaid/mermaid.min.js",
-	"./lib/roughjs/rough.js",
 	"./README.md",
-	"./lib/katex/katex.min.css",
 ];
 
 self.addEventListener("install", (event) => {
@@ -47,6 +36,23 @@ self.addEventListener("fetch", (event) => {
 	const url = new URL(req.url);
 	if (url.origin !== self.location.origin) return;
 
+	const isNavigationOrHtml = req.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html");
+
+	if (isNavigationOrHtml) {
+		event.respondWith(
+			fetch(req)
+				.then((res) => {
+					if (res && res.status === 200 && res.type === "basic") {
+						const clone = res.clone();
+						caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+					}
+					return res;
+				})
+				.catch(() => caches.match(req, { ignoreSearch: true }).then((cached) => cached || caches.match("./index.html")))
+		);
+		return;
+	}
+
 	event.respondWith(
 		caches.match(req, { ignoreSearch: true }).then((cached) => {
 			if (cached) return cached;
@@ -58,12 +64,7 @@ self.addEventListener("fetch", (event) => {
 					}
 					return res;
 				})
-				.catch(() => {
-					if (req.mode === "navigate") {
-						return caches.match("./index.html");
-					}
-					return new Response("Offline", { status: 503, statusText: "Offline" });
-				});
+				.catch(() => new Response("Offline", { status: 503, statusText: "Offline" }));
 		})
 	);
 });

@@ -7,11 +7,12 @@
 		"lib": "lib"
 	},
 	"scripts": {
-		"sync:vendors": "node Scripts/sync-vendors.mjs",
-		"prebuild": "npm run sync:vendors",
 		"build": "vite build",
 		"dev": "vite",
-		"preview": "vite preview"
+		"preview": "vite preview",
+		"android:sync": "npm run build && npx cap sync android && node -e \"const fs=require('fs');const p='android/app/src/main/assets/public/og-preview.jpg';if(fs.existsSync(p))fs.unlinkSync(p);console.log('Removed og-preview.jpg from Android assets');\"",
+		"android:build": "cd android && gradlew.bat --stop && gradlew.bat clean && gradlew.bat assembleDebug assembleRelease",
+		"android:bundle": "npm run android:sync && cd android && gradlew.bat --stop && gradlew.bat clean && gradlew.bat assembleDebug assembleRelease bundleRelease"
 	},
 	"repository": {
 		"type": "git",
@@ -26,21 +27,20 @@
 	"dependencies": {
 		"@capacitor/android": "^9.2.1",
 		"@capacitor/core": "^9.2.1",
-		"@fontsource/cabin-sketch": "^5.3.1",
-		"@fontsource/dynapuff": "^5.3.1",
-		"@fontsource/pixelify-sans": "^5.3.1",
+		"@fontsource/cabin-sketch": "^6.0.0",
+		"@fontsource/dynapuff": "^6.0.0",
+		"@fontsource/pixelify-sans": "^6.0.0",
 		"@highlightjs/cdn-assets": "11.13.0",
-		"katex": "0.19.1",
+		"katex": "^0.19.2",
 		"marked": "18.4.4",
+		"marked-emoji": "^3.0.0",
 		"mermaid": "13.0.0",
-		"pdfjs-dist": "^6.5.438",
-		"roughjs": "4.6.6"
+		"pdfjs-dist": "^6.5.438"
 	},
 	"devDependencies": {
 		"@capacitor/cli": "^9.2.1",
+		"gemoji": "^8.1.0",
 		"vite": "^8.4.5"
 	},
-	"overrides": {
-		"plist": "5.0.1"
-	}
+	"overrides": {}
 }

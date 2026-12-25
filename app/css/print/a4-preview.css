@@ -129,19 +129,29 @@
 	.a4-page table {
 		width: 100%;
 		table-layout: auto;
+		border-collapse: collapse;
 		font-size: 0.82em;
+		line-height: 1.35;
 	}
 
 	.a4-page th,
 	.a4-page td {
+		border: 1px solid color-mix(in srgb, var(--text-primary) 24%, transparent);
 		padding: var(--space-3) var(--space-4);
 		overflow-wrap: break-word;
-		word-break: normal;
+		word-break: break-word;
 	}
 
 	.a4-page th {
+		background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+		color: var(--text-primary);
+		font-weight: var(--fw-bold);
 		white-space: normal;
 		overflow-wrap: break-word;
+	}
+
+	.a4-page tbody tr:nth-child(even) td {
+		background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 	}
 
 	.a4-page td code {

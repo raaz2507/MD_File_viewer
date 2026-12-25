@@ -1,4 +1,81 @@
+import { marked } from "marked";
+import { markedEmoji } from "marked-emoji";
 import { MDViewerConfig } from "./config.js";
+
+let katexAutoRenderPromise = null;
+let emojiRegistered = false;
+let emojiLoadPromise = null;
+
+async function ensureEmojiSupport(markdownText) {
+	if (emojiRegistered || typeof markdownText !== "string" || !/:[a-z0-9_+-]+:/i.test(markdownText)) return;
+	if (!emojiLoadPromise) {
+		emojiLoadPromise = import("virtual:gemoji-map").then((mod) => {
+			const gemojiMap = mod.default || mod;
+			if (!emojiRegistered) {
+				marked.use(markedEmoji({
+					emojis: gemojiMap,
+					renderer: (token) => token.emoji
+				}));
+				emojiRegistered = true;
+			}
+		});
+	}
+	await emojiLoadPromise;
+}
+
+async function loadKatexAutoRender() {
+	if (!katexAutoRenderPromise) {
+		katexAutoRenderPromise = Promise.all([
+			import("katex/dist/katex.min.css"),
+			import("katex/dist/contrib/mhchem.mjs"),
+			import("katex/dist/contrib/copy-tex.mjs"),
+			import("katex/dist/contrib/auto-render.mjs")
+		]).then(([, , , autoRenderMod]) => autoRenderMod.default || autoRenderMod);
+	}
+	return katexAutoRenderPromise;
+}
+
+function hasMathSyntax(container) {
+	const text = container?.textContent || "";
+	return text.includes("$$") || /\$[^\s$][^$]*\$|\\ce\{|\\pu\{/.test(text);
+}
+
+function collectAstStats(markdownText) {
+	const tokens = marked.lexer(markdownText || "");
+	let words = 0;
+	let headings = 0;
+	let codeBlocks = 0;
+	let links = 0;
+
+	const walk = (list) => {
+		if (!Array.isArray(list)) return;
+		for (const token of list) {
+			if (!token) continue;
+			if (token.type === "code") {
+				codeBlocks += 1;
+				continue;
+			}
+			if (token.type === "html" || token.type === "space" || token.type === "hr") continue;
+			if (token.type === "heading") headings += 1;
+			if (token.type === "link") links += 1;
+			if (Array.isArray(token.tokens) && token.tokens.length > 0) {
+				walk(token.tokens);
+			} else if (token.type === "text" || token.type === "codespan" || token.type === "strong" || token.type === "em") {
+				words += (token.text || "").split(/\s+/).filter(Boolean).length;
+			}
+			if (token.type === "list" && Array.isArray(token.items)) {
+				token.items.forEach((item) => walk(item.tokens));
+			}
+			if (token.type === "table") {
+				(token.header || []).forEach((cell) => walk(cell.tokens));
+				(token.rows || []).forEach((row) => row.forEach((cell) => walk(cell.tokens)));
+			}
+		}
+	};
+
+	walk(tokens);
+	return { words, headings, codeBlocks, links };
+}
 import { MDVStorageUtils } from "./core/storage-utils.js";
 import { MDVDomUtils } from "./core/dom-utils.js";
 import { FormatGatingController } from "./core/format-gating.js";
@@ -7,6 +84,7 @@ import { LoadingStatusCard } from "./core/loading-status.js";
 import { MediaResizer } from "./core/media-resizer.js";
 import { DocumentStorageManager } from "./storage-manager.js";
 import { MarkdownEnhancer } from "./markdown-enhancer.js";
+import { CodeDocumentEnhancer } from "./markdown/code-enhancements.js";
 import { DocSearchController } from "./markdown/doc-search.js";
 import { LiveMarkdownEditor } from "./markdown/live-editor.js";
 import { MarkdownPreprocessor } from "./markdown/markdown-preprocessor.js";
@@ -23,6 +101,8 @@ import { DiagramStatusPanel } from "./diagram/diagram-status-panel.js";
 import { FileNavigationManager } from "./file-manager.js";
 import { MobileNotchDock } from "./ui/mobile-dock.js";
 import { PanelManager } from "./ui/panel-manager.js";
+import { CustomSelectEnhancer } from "./ui/custom-select.js";
+import { AndroidGalleryController } from "./ui/android-gallery.js";
 
 /**
  * Main Application Orchestrator for Universal MD Reader (OOP + SRP + Loosely Coupled).
@@ -69,13 +149,6 @@ export class MarkdownViewerApp {
 	}
 
 	start() {
-		if (typeof marked !== "undefined" && window.markedEmoji?.markedEmoji && window.MDVGemojiMap) {
-			marked.use(window.markedEmoji.markedEmoji({
-				emojis: window.MDVGemojiMap,
-				renderer: (token) => token.emoji
-			}));
-		}
-
 		this.elements = this.collectElements();
 		I18n.init(document.getElementById("lang-popover-wrap"));
 		this.themeManager.init(this.elements);
@@ -97,6 +170,9 @@ export class MarkdownViewerApp {
 		);
 
 		this.bindGlobalActions();
+		CustomSelectEnhancer.enhanceAll();
+		this.androidGallery = new AndroidGalleryController();
+		this.androidGallery.init(document.getElementById("btn-open-android-gallery"));
 		FormatGatingController.bindDisabledClickToast();
 		if (window.innerWidth > 768) {
 			this.panelManager.open("controls");
@@ -296,7 +372,6 @@ export class MarkdownViewerApp {
 			selectMermaidDir: byId("select-mermaid-dir"),
 			selectMermaidSpacing: byId("select-mermaid-spacing"),
 			mermaidFontCombobox: byId("global-mermaid-font-combobox"),
-			selectMermaidRoughness: byId("select-mermaid-roughness"),
 			btnMermaidSeqNums: byId("btn-mermaid-seq-nums"),
 			btnMermaidMirror: byId("btn-mermaid-mirror"),
 			btnMermaidSyncFont: byId("btn-mermaid-sync-font"),
@@ -440,6 +515,10 @@ export class MarkdownViewerApp {
 
 	async restoreLastDocument() {
 		try {
+			const urlParam = new URLSearchParams(window.location.search).get("url");
+			if (urlParam && (await this.fileManager.openFromUrl(urlParam))) {
+				return;
+			}
 			const { parsedFiles, savedIdx, savedContent, savedTitle, savedScroll } = this.storageManager.loadLastDocument();
 			if (parsedFiles) {
 				const safeIdx = Math.max(0, Math.min(parsedFiles.length - 1, savedIdx));
@@ -689,6 +768,7 @@ export class MarkdownViewerApp {
 			if (formatted.kind === "text") {
 				docContainer.innerHTML = formatted.html;
 				this.markdownEnhancer.codeBlockEnhancer.enhance(docContainer);
+				CodeDocumentEnhancer.enhance(docContainer, formatted, markdownText);
 				if (tocList) {
 					tocList.innerHTML = `<div class="nav-empty-hint">${I18n.t("dialogs.tocPlainText")}</div>`;
 				}
@@ -697,6 +777,7 @@ export class MarkdownViewerApp {
 			}
 
 			const pre = MarkdownPreprocessor.preprocessMarkdown(formatted.markdown);
+			await ensureEmojiSupport(pre.markdown);
 			const softBreaks = document.documentElement.dataset.softBreaks === "true";
 			const rawHtml = marked.parse(pre.markdown, { breaks: softBreaks });
 
@@ -710,7 +791,8 @@ export class MarkdownViewerApp {
 			if (fnSection) docContainer.appendChild(fnSection);
 			HtmlSanitizer.protectCurrencyDollars(docContainer);
 
-			if (typeof renderMathInElement === "function" && typeof katex !== "undefined") {
+			if (hasMathSyntax(docContainer)) {
+				const renderMathInElement = await loadKatexAutoRender();
 				renderMathInElement(docContainer, {
 					delimiters: this.config.katexDelimiters,
 					throwOnError: false,
@@ -733,6 +815,16 @@ export class MarkdownViewerApp {
 				resolveImageUrl: (src) => this.fileManager.resolveImageUrl(src),
 				onOpenRelativeFile: (href) => this.fileManager.openByRelativePath(href)
 			});
+			CodeDocumentEnhancer.enhance(docContainer, formatted, markdownText);
+
+			const hashLine = window.location.hash.match(/^#L(\d+)$/i);
+			if (hashLine) {
+				const targetRow = docContainer.querySelector(`.code-line-row[data-line="${hashLine[1]}"]`);
+				if (targetRow) {
+					targetRow.classList.add("is-line-targeted");
+					setTimeout(() => targetRow.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+				}
+			}
 
 			if (this.printManager.isA4View) {
 				docContainer.querySelectorAll(".diagram-wrapper").forEach((w) => {
@@ -767,8 +859,9 @@ export class MarkdownViewerApp {
 			return;
 		}
 		const lines = text.split(/\r?\n/).length;
-		const words = text.replace(/```[\s\S]*?```/g, " ").split(/\s+/).filter(Boolean).length;
+		const { words, headings, codeBlocks, links } = collectAstStats(text);
 		const mins = Math.max(1, Math.ceil(words / 200));
+		el.title = `${headings} headings · ${codeBlocks} code blocks · ${links} links`;
 		el.innerHTML = `<span>📝 ${words.toLocaleString()} words</span><span>·</span><span>⏱ ${mins} min</span><span>·</span><span>${lines.toLocaleString()} lines</span>`;
 	}
 

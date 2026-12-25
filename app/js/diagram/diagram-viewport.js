@@ -28,7 +28,7 @@ export class DiagramViewport {
 			const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
 			const isRotated = wrapper.classList.contains("print-rotate-90") || wrapper.classList.contains("print-rotate-neg90");
 			const captionEl = a4Page.querySelector(":scope > .doc-caption");
-			const captionW = isRotated && captionEl ? (captionEl.getBoundingClientRect().width || 24) + 12 : 0;
+			const captionW = isRotated && captionEl ? (captionEl.offsetWidth || 24) + 12 : 0;
 			const maxW = Math.max(80, ((a4Page.clientWidth - padX) || viewport.clientWidth) - captionW);
 			const maxH = Math.max(120, (a4Page.clientHeight - padY - 70) || 400);
 			const effW = isRotated ? baseHeight : baseWidth;

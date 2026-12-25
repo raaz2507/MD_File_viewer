@@ -21,6 +21,9 @@
 @import url("./markdown/rich-blocks.css") layer(components);
 @import url("./markdown/code-blocks.css") layer(components);
 @import url("./components/confirm-dialog.css") layer(components);
+@import url("./components/custom-select.css") layer(components);
+@import url("./components/code-enhancements.css") layer(components);
+@import url("./components/android-gallery.css") layer(components);
 @import url("./components/icons.css") layer(components);
 @import url("./components/loading-status.css") layer(components);
 @import url("./components/pdf-viewer.css") layer(components);

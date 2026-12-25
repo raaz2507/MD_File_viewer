@@ -22,7 +22,13 @@
 		}
 	}
 
+	.print-panel-group .mdv-select-wrap {
+		width: 100%;
+		flex: 0 0 auto;
+	}
+
 	.print-panel-group select,
+	.print-panel-group .mdv-select-trigger,
 	.print-panel-group input[type="number"] {
 		width: 100%;
 		padding: var(--space-3) var(--space-4);
@@ -31,6 +37,10 @@
 		background: var(--bg-secondary);
 		color: var(--text-primary);
 		font-size: var(--fs-md);
+	}
+
+	.print-panel-group .mdv-select-trigger {
+		cursor: pointer;
 	}
 
 	.print-checkbox-label {

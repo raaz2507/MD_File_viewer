@@ -5,6 +5,8 @@ out/
 *.pdf
 *.keystore
 *.jks
+keystore.properties
+android/keystore.properties
 .env
 .env.local
 .DS_Store

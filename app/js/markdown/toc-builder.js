@@ -41,6 +41,7 @@ export const MarkdownTocBuilder = Object.freeze({
 		if (!tocList) return;
 		const headings = allHeadings.filter((h) => /^H[1-3]$/.test(h.tagName));
 		if (headings.length === 0) {
+			if (this.buildCodeOutline(container, tocList, onHeadingSelect)) return;
 			tocList.innerHTML = `<div class="nav-empty-hint">No headings found in this document.</div>`;
 			return;
 		}
@@ -113,5 +114,73 @@ export const MarkdownTocBuilder = Object.freeze({
 		if (tocList.closest(".floating-panel.open")) {
 			targetItem.scrollIntoView({ block: "nearest" });
 		}
+	},
+
+	buildCodeOutline(container, tocList, onHeadingSelect) {
+		const rows = Array.from(container.querySelectorAll(".code-block-wrap .code-line-row"));
+		if (rows.length === 0) return false;
+
+		const symbols = [];
+		const pyClassRe = /^(\s*)class\s+([A-Za-z_][A-Za-z0-9_]*)/;
+		const pyDefRe = /^(\s*)(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
+		const jsClassRe = /^\s*(?:export\s+(?:default\s+)?)?class\s+([A-Za-z_$][A-Za-z0-9_$]*)/;
+		const jsFnRe = /^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/;
+		const jsArrowRe = /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/;
+		const methodRe = /^\s*(?:public|private|protected|static|async|\s)*\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*\{/;
+
+		rows.forEach((row, idx) => {
+			const text = row.querySelector(".code-line-text")?.textContent || "";
+			let kind = "";
+			let name = "";
+			let level = 1;
+			let m;
+
+			if ((m = text.match(pyClassRe)) || (m = text.match(jsClassRe))) {
+				kind = "class";
+				name = m[2] || m[1];
+				level = 1;
+			} else if ((m = text.match(pyDefRe))) {
+				kind = "def";
+				name = m[2];
+				level = m[1].length > 0 ? 2 : 1;
+			} else if ((m = text.match(jsFnRe)) || (m = text.match(jsArrowRe))) {
+				kind = "fn";
+				name = m[1];
+				level = 1;
+			} else if ((m = text.match(methodRe)) && !/^(if|for|while|switch|catch|return)$/.test(m[1])) {
+				kind = "fn";
+				name = m[1];
+				level = 2;
+			}
+
+			if (name) {
+				symbols.push({ kind, name, level, line: idx + 1, row });
+			}
+		});
+
+		if (symbols.length === 0) return false;
+
+		tocList.innerHTML = `<div class="nav-category">Code Outline (${symbols.length})</div>`;
+		symbols.forEach((sym) => {
+			const item = document.createElement("button");
+			item.type = "button";
+			item.className = `nav-item toc-item toc-level-${sym.level}`;
+			item.title = `${sym.kind} ${sym.name} (Line ${sym.line})`;
+
+			const label = document.createElement("span");
+			label.className = "label";
+			label.textContent = `${sym.kind === "class" ? "◆" : "ƒ"} ${sym.name}  :${sym.line}`;
+
+			item.appendChild(label);
+			item.addEventListener("click", () => {
+				this.setActiveItem(tocList, item);
+				container.querySelectorAll(".code-line-row.is-line-targeted").forEach((r) => r.classList.remove("is-line-targeted"));
+				sym.row.classList.add("is-line-targeted");
+				sym.row.scrollIntoView({ behavior: "smooth", block: "center" });
+				if (typeof onHeadingSelect === "function") onHeadingSelect();
+			});
+			tocList.appendChild(item);
+		});
+		return true;
 	}
 });

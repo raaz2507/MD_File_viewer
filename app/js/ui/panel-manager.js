@@ -87,5 +87,40 @@ export class PanelManager {
 				this.open(null);
 			}
 		});
+		this.initControlsTabs();
+	}
+
+	initControlsTabs() {
+		const tabBar = document.getElementById("controls-folder-tabs");
+		const actions = document.getElementById("controls-toolbar-actions");
+		if (!tabBar || !actions) return;
+
+		const tabs = Array.from(tabBar.querySelectorAll(".controls-folder-tab"));
+		const valid = new Set(["text", "code", "diagrams"]);
+		const setActiveTab = (tabName, persist = true) => {
+			if (!valid.has(tabName)) return;
+			actions.dataset.activeTab = tabName;
+			tabs.forEach((btn) => {
+				const active = btn.dataset.ctrlTab === tabName;
+				btn.classList.toggle("is-active", active);
+				btn.setAttribute("aria-selected", String(active));
+			});
+			if (persist) {
+				try {
+					localStorage.setItem("mdviewer_controls_tab", tabName);
+				} catch {}
+			}
+		};
+
+		try {
+			const saved = localStorage.getItem("mdviewer_controls_tab");
+			if (saved && valid.has(saved)) setActiveTab(saved, false);
+		} catch {}
+
+		tabs.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				setActiveTab(btn.dataset.ctrlTab);
+			});
+		});
 	}
 }

@@ -32,8 +32,7 @@ export class DiagramSettingsController {
 		const selectMap = [
 			[elements.selectMermaidCurve, "curve", (v) => v],
 			[elements.selectMermaidDir, "direction", (v) => v],
-			[elements.selectMermaidSpacing, "spacing", (v) => v],
-			[elements.selectMermaidRoughness, "roughness", Number]
+			[elements.selectMermaidSpacing, "spacing", (v) => v]
 		];
 		selectMap.forEach(([el, key, cast]) => {
 			el?.addEventListener("change", () => {
@@ -94,7 +93,6 @@ export class DiagramSettingsController {
 			direction: "auto",
 			spacing: "normal",
 			fontSize: 14,
-			roughness: 1.5,
 			syncDocFont: true,
 			showSequenceNumbers: false,
 			mirrorActors: true,
@@ -119,13 +117,6 @@ export class DiagramSettingsController {
 			btn.classList.toggle("active", isActive);
 			btn.setAttribute("aria-pressed", String(isActive));
 		});
-		const roughEl = this.elements?.selectMermaidRoughness;
-		if (roughEl) {
-			const isSketch = this.style === "sketch";
-			roughEl.disabled = !isSketch;
-			roughEl.closest(".diagram-ctrl-row")?.classList.toggle("is-disabled", !isSketch);
-			roughEl.title = isSketch ? "Sketch Roughness" : "Enable ✏️ Sketch style to adjust Roughness";
-		}
 	}
 
 	syncUI() {
@@ -135,7 +126,6 @@ export class DiagramSettingsController {
 		if (this.elements.selectMermaidDir) this.elements.selectMermaidDir.value = s.direction || "auto";
 		if (this.elements.selectMermaidSpacing) this.elements.selectMermaidSpacing.value = s.spacing || "normal";
 		this.fontComboboxCtrl?.sync(s.fontSize || 14);
-		if (this.elements.selectMermaidRoughness) this.elements.selectMermaidRoughness.value = String(s.roughness || 1.5);
 
 		const syncBtn = (btn, val) => {
 			if (!btn) return;

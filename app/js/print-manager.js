@@ -32,6 +32,7 @@ export class PrintLayoutManager {
 			});
 		});
 		this.elements.btnPrintExecute?.addEventListener("click", () => this.executePrint());
+		window.addEventListener("beforeprint", () => this.prepareForPrint());
 
 		const onPrintSettingChange = () => this.applyPrintSettings();
 		this.elements.printOrientation?.addEventListener("change", onPrintSettingChange);
@@ -173,11 +174,36 @@ export class PrintLayoutManager {
 		}
 	}
 
+	prepareForPrint() {
+		const docContainer = this.elements.docContainer;
+		if (!docContainer) return;
+		if (this.isA4View && this.diagramEngine) {
+			this.diagramEngine.fitAll(docContainer);
+		}
+		if (docContainer.dataset.printFontLocked !== "true") {
+			const prevInlineFontSize = docContainer.style.fontSize;
+			const computedFontSize = getComputedStyle(docContainer).fontSize;
+			if (computedFontSize) {
+				docContainer.dataset.printFontLocked = "true";
+				docContainer.style.fontSize = computedFontSize;
+				window.addEventListener("afterprint", () => {
+					docContainer.style.fontSize = prevInlineFontSize;
+					delete docContainer.dataset.printFontLocked;
+				}, { once: true });
+			}
+		}
+	}
+
 	async executePrint() {
-		if (this.diagramEngine && this.elements.docContainer) {
-			await this.diagramEngine.renderAllPending(this.elements.docContainer);
+		const docContainer = this.elements.docContainer;
+		if (this.diagramEngine && docContainer) {
+			await this.diagramEngine.renderAllPending(docContainer);
+		}
+		if (!this.isA4View) {
+			await this.toggleA4View(true);
 		}
 		this.applyPrintSettings();
+		this.prepareForPrint();
 		window.print();
 	}
 }

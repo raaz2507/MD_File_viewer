@@ -19,3 +19,14 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# 1. Sabhi @JavascriptInterface annotated methods aur unki classes ko bachaye rakhein
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# 2. MainActivity ke public methods ko safe rakhne ke liye (Optional extra safety)
+-keep class com.aapka.package.name.MainActivity {
+    public *;
+}

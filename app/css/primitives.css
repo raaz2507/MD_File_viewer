@@ -4,7 +4,6 @@
 	.floating-panel,
 	.top-chrome,
 	.font-size-dropdown,
-	.lib-update-toast,
 	.side-rail-btn,
 	.diagram-toolbar.is-floating,
 	.diagram-wrapper.is-fullscreen,
@@ -60,6 +59,11 @@
 		transform: translateY(var(--space-1));
 		box-shadow: var(--shadow-btn-pressed);
 	}
+}
+
+select option {
+	background: var(--bg-secondary);
+	color: var(--text-primary);
 }
 
 :is(.btn-copy-code, .btn-copy-diagram-code) {

@@ -7,7 +7,6 @@ import "@fontsource/pixelify-sans/400.css";
 import "@fontsource/pixelify-sans/700.css";
 
 import { bootMarkdownViewerApp } from "./app.js";
-import { scheduleLibraryVersionCheck } from "./version-checker.js";
 
 if (window.Capacitor?.isNativePlatform?.()) {
 	document.documentElement.classList.add("is-capacitor-native");
@@ -16,11 +15,9 @@ if (window.Capacitor?.isNativePlatform?.()) {
 if (document.readyState === "loading") {
 	document.addEventListener("DOMContentLoaded", () => {
 		bootMarkdownViewerApp();
-		scheduleLibraryVersionCheck();
 	});
 } else {
 	bootMarkdownViewerApp();
-	scheduleLibraryVersionCheck();
 }
 
 if (!Capacitor.isNativePlatform() && "serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {

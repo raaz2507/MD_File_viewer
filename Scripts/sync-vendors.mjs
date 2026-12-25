@@ -45,6 +45,26 @@ copyFile(
     "marked/marked.min.js"
 );
 
+// Marked Emoji
+copyFile(
+    "marked-emoji/lib/index.umd.js",
+    "emoji/marked-emoji.min.js"
+);
+
+// Generate offline gemoji shortcode map (window.MDVGemojiMap)
+const { gemoji } = await import("gemoji");
+const gemojiMap = {};
+for (const entry of gemoji) {
+    if (!entry?.emoji || !Array.isArray(entry.names)) continue;
+    for (const name of entry.names) {
+        gemojiMap[name] = entry.emoji;
+    }
+}
+const gemojiOut = path.join(output, "emoji", "gemoji-map.js");
+fs.mkdirSync(path.dirname(gemojiOut), { recursive: true });
+fs.writeFileSync(gemojiOut, `window.MDVGemojiMap = ${JSON.stringify(gemojiMap)};\n`, "utf-8");
+console.log(`Generated: emoji/gemoji-map.js (${Object.keys(gemojiMap).length} shortcodes)`);
+
 // Mermaid
 copyFile(
     "mermaid/dist/mermaid.min.js",
